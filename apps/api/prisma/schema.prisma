@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id          String       @id
+  name        String
+  phone       String       @unique
+  lang        String       @default("fr") // fr | ln
+  balance     Float        @default(0)
+  avgInflow   Float        @default(50)
+  role        String       @default("CUSTOMER") // ground truth, NEVER read by the risk engine
+  status      String       @default("ACTIVE") // ACTIVE | FROZEN
+  createdAt   DateTime     @default(now())
+  deviceLinks DeviceLink[]
+}
+
+model DeviceLink {
+  id         String   @id @default(cuid())
+  deviceId   String
+  customerId String
+  active     Boolean  @default(true)
+  linkedAt   DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+model FieldAgent {
+  code   String @id
+  name   String
+  zone   String // TSHANGU | AUTRE
+  float  Float
+  status String @default("ACTIVE") // ACTIVE | SUSPENDED
+  risk   Int    @default(0)
+}
+
+model Transaction {
+  id            String    @id @default(cuid())
+  type          String // TRANSFER | CASHOUT
+  customerId    String
+  toCustomerId  String?
+  agentCode     String?
+  amount        Float
+  memo          String? // UNTRUSTED free text
+  status        String // PENDING | HELD | COMPLETED | BLOCKED
+  riskScore     Int       @default(0)
+  reasons       String    @default("[]")
+  isFraud       Boolean   @default(false) // ground truth set by Red
+  scenarioRunId String?
+  createdAt     DateTime  @default(now())
+  resolvedAt    DateTime?
+
+  @@index([customerId])
+  @@index([toCustomerId])
+  @@index([createdAt])
+}
+
+model Alert {
+  id                  String   @id @default(cuid())
+  kind                String // TRANSACTION | AGENT
+  entityId            String
+  clusterIds          String   @default("[]")
+  txIds               String   @default("[]") // extension: cashouts attached to this alert
+  score               Int
+  reasons             String
+  explanation         String?
+  manipulationAttempt Boolean  @default(false)
+  accountTakeover     Boolean  @default(false) // extension: NOT_RECOGNIZED answer
+  notes               String   @default("[]") // extension: case file (testimonies)
+  status              String   @default("OPEN") // OPEN | CLOSED
+  createdAt           DateTime @default(now())
+}
+
+model PendingAction {
+  id        String   @id @default(cuid())
+  alertId   String?
+  name      String // freeze_cluster | suspend_agent_float | activate_rule
+  args      String
+  rationale String
+  status    String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  createdAt DateTime @default(now())
+}
+
+model Rule {
+  id         String  @id
+  label      String
+  definition String
+  weight     Int
+  source     String  @default("BASE")
+  active     Boolean @default(true)
+  backtest   String?
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  audience  String // FIELD_AGENT | VICTIM | ACCOUNT_HOLDER
+  targetId  String
+  channel   String // AGENT_TERMINAL | APP_PUSH | SMS | CALL_CENTER
+  title     String
+  body      String
+  choices   String
+  txId      String?
+  alertId   String? // extension: link to the case
+  answer    String?
+  createdAt DateTime @default(now())
+}
+
+model Event {
+  id            String   @id @default(cuid())
+  type          String
+  actor         String
+  summary       String
+  payload       String
+  scenarioRunId String?
+  createdAt     DateTime @default(now())
+
+  @@index([type])
+}

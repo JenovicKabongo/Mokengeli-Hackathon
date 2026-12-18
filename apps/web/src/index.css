@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+html, body, #root { height: 100%; }
+body { font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; color: #e2e8f0; background: #0b1120; -webkit-font-smoothing: antialiased; }
+
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 1px #ef4444, 0 0 0 0 rgba(239, 68, 68, .5); } 50% { box-shadow: 0 0 0 1px #ef4444, 0 0 18px 4px rgba(239, 68, 68, .45); } }
+.node-flagged { animation: glow 1.8s ease-in-out infinite; }
+@keyframes pop { from { transform: translateY(4px); opacity: 0; } to { transform: none; opacity: 1; } }
+.pop { animation: pop .25s ease-out; }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.pulse-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+
+.react-flow__attribution { display: none; }
+.react-flow__handle { opacity: 0; pointer-events: none; }
+.react-flow__edge-textbg { fill: #0f172a; }
+.react-flow__controls { box-shadow: none; }
+.react-flow__controls-button { background: #1e293b; border-color: #334155; fill: #cbd5e1; }
+.react-flow__controls-button:hover { background: #334155; }
+
+.scroll-thin::-webkit-scrollbar { width: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
