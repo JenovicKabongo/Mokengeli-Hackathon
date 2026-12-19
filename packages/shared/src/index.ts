@@ -23,7 +23,6 @@ export type EventType =
   | 'AGENT_FLOAT_SUSPENDED'
   | 'AGENT_RISK_UPDATED'
   | 'GUARDIAN_NOTIFIED'
-  | 'NOTIFICATION_ANSWERED'
   | 'RULE_PROPOSED'
   | 'RULE_ACTIVATED'
   | 'SCENARIO_STARTED'
@@ -114,12 +113,6 @@ export interface BacktestResult {
   falsePositiveRate: number;
 }
 
-export interface NotificationChoice {
-  value: string;
-  label: string;
-  tone: 'green' | 'red' | 'neutral';
-}
-
 export interface NotificationDto {
   id: string;
   audience: 'FIELD_AGENT' | 'VICTIM' | 'ACCOUNT_HOLDER';
@@ -128,9 +121,7 @@ export interface NotificationDto {
   channelNote: string | null;
   title: string;
   body: string;
-  choices: NotificationChoice[];
   txId: string | null;
-  answer: string | null;
   createdAt: string;
 }
 
@@ -154,7 +145,6 @@ export interface AlertDto {
   reasons: RiskReason[];
   explanation: string | null;
   manipulationAttempt: boolean;
-  accountTakeover: boolean;
   status: 'OPEN' | 'CLOSED';
   createdAt: string;
   actions: PendingActionDto[];

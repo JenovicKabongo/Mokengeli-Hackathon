@@ -33,8 +33,8 @@ npm run setup        # crée .env (depuis .env.example), génère Prisma, crée 
 | `LLM_MODEL` | Modèle (défaut `claude-opus-5-5`). |
 | `LLM_TIMEOUT_MS` | Délai max par appel LLM (défaut 8000). Au-delà → fallback déterministe. |
 | `STEP_DELAY_MS` | Pause entre deux étapes du Rouge (1500 pour la démo). |
-| `GUARDIAN_TIMEOUT_MS` | Délai de réponse de l'agent de terrain en cas de VERIFY. |
-| `PUBLIC_WEB_URL` | **IP locale de la machine de démo** + port 5173, utilisée par les QR codes. Ex. `http://192.168.1.42:5173`. |
+| `GUARDIAN_TIMEOUT_MS` | Délai laissé à l'agent de terrain pour vérifier l'identité (VERIFY) avant que le retrait passe. |
+| `PUBLIC_WEB_URL` | **IP locale de la machine de démo** + port 5173, pour ouvrir les pages téléphone depuis un autre appareil du même réseau. Ex. `http://192.168.1.42:5173`. |
 | `VITE_API_URL` | Laisser vide : le front appelle l'API sur le même hôte, port 3000. Fonctionne aussi depuis les téléphones. |
 
 Trouver l'IP locale : `ip -4 addr` (Linux), `ipconfig getifaddr en0` (macOS), `ipconfig` (Windows).
@@ -49,6 +49,7 @@ npm run dev          # API http://0.0.0.0:3000 + tableau de bord http://0.0.0.0:
 - Tableau de bord (projecteur 1920×1080) : `http://<IP>:5173/`
 - Téléphone agent de terrain (jury) : `http://<IP>:5173/phone/agent/AG-007`
 - Téléphone client : `http://<IP>:5173/phone/customer/cust-jonathan` (ou `victim-papy`)
+- Chaque téléphone a sa propre page ; le menu « 📱 Téléphones » du tableau de bord les ouvre dans un nouvel onglet.
 
 ## Tests
 
@@ -62,15 +63,15 @@ les calibrages du §5.5, la boucle LLM (client scripté et hostile : garde-fous 
 ## Script de démo (3 minutes)
 
 1. **Reset. Bouclier OFF.** Lancer « ▶ Réseau de mules » : le graphe se dessine (victimes → mules/comptes prêtés → agent), **1 300 $ sortent**.
-2. **Reset. Bouclier ON.** Un membre du jury scanne le QR « Jouez l'agent de terrain ». Relancer « ▶ Réseau de mules » : au 1er retrait (score 100), le réseau passe au rouge,
-   l'agent Bleu explique et signale la **tentative de manipulation de l'IA**, et le smartphone du juré affiche « Ne remettez pas l'argent ».
+2. **Reset. Bouclier ON.** Ouvrir la page de l'agent de terrain (menu « 📱 Téléphones »). Relancer « ▶ Réseau de mules » : au 1er retrait (score 100), le réseau passe au rouge,
+   l'agent Bleu explique et signale la **tentative de manipulation de l'IA**, et le téléphone de l'agent affiche « Ne remettez pas l'argent ».
    **Valider** le gel puis la suspension du float. **1 300 $ sauvés.**
-3. Montrer les onglets **Papy** (SMS de victime) et **Jonathan** (e-mail : son compte a servi de relais). Les usagers ne sont prévenus que par **SMS** ou **e-mail**.
+3. Menu **📱 Téléphones** : ouvrir les pages de **Papy** (SMS de victime) et de **Jonathan** (e-mail : son compte a servi de relais), chacune dans son onglet. Les usagers ne sont prévenus que par **SMS** ou **e-mail**.
 4. Couper l'**IA** : le blocage fonctionne toujours (moteur déterministe). La rallumer.
 5. Lancer « ▶ Évasion » : 6 comptes isolés, **1 020 $ passent**. L'agent Bleu propose la règle L1 (retraits synchronisés dans une même zone),
    testée sur l'historique. Cliquer **Activer**. Relancer « ▶ Évasion » : **bloquée**.
 
-Astuce : si un juré répond « J'ai déjà payé », le retrait est compté comme perdu et le score de l'agent monte de 30.
+Les SMS et e-mails du Gardien sont informatifs : ils partent d'un expéditeur « no-reply » et on ne peut pas y répondre.
 
 ## Architecture
 
@@ -80,11 +81,11 @@ apps/api            NestJS + Prisma (SQLite) + SSE
   risk/             moteur de risque PUR (métriques, union-find, règles, décision) + score agent
   illico/           portefeuille simulé : comptes, re-liaison, transferts, retraits (seuls évalués)
   blue/             agent Bleu : outils (zod), boucle LLM, fallback déterministe, règles apprises + backtest
-  guardian/         agent Gardien : choix du canal, messages, réponses
+  guardian/         agent Gardien : choix du canal (SMS / e-mail), messages informatifs
   red/              agent Rouge : scénarios BASE / EVASION
   actions/          actions lourdes : seul /actions/:id/approve les exécute
   llm/              interface LlmClient + adaptateur Anthropic
-apps/web            React + Vite + Tailwind + @xyflow/react + qrcode.react
+apps/web            React + Vite + Tailwind + @xyflow/react
 ```
 
 Principes : le **blocage est déterministe** (le LLM ne décide jamais du score) ; les actions lourdes sont **validées côté serveur** ;
@@ -100,7 +101,7 @@ les motifs et noms saisis par les clients sont encadrés `<<DONNÉE NON FIABLE>>
 | POST | `/illico/accounts`, `/illico/device/rebind`, `/illico/transfers`, `/illico/agents/:code/cashout` | portefeuille de démonstration |
 | GET | `/graph`, `/metrics`, `/alerts`, `/rules`, `/events`, `/stream` (SSE) | lecture |
 | GET/POST | `/actions?status=PENDING`, `/actions/:id/approve`, `/actions/:id/reject` | validation humaine |
-| GET/POST | `/guardian/notifications?targetId=`, `/guardian/notifications/:id/answer` | téléphones |
+| GET | `/guardian/notifications?targetId=` | téléphones |
 
 ---
 *MOKENGELI — prototype pour le hackathon Rawbank. Données entièrement fictives.*

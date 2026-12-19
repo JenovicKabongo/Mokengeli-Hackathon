@@ -14,9 +14,8 @@ Points ambigus de la spécification et choix retenus (la solution la plus simple
 ## Extensions du schéma (§2)
 
 - `Alert.txIds` : retraits rattachés à l'alerte (règle « réseau déjà signalé », §4.2 étape 5).
-- `Alert.accountTakeover` : badge « piratage de compte » après une réponse `NOT_RECOGNIZED`.
-- `Alert.notes` : dossier (témoignages des victimes et des titulaires).
-- `Notification.alertId` : rattache une notification à son dossier, ce qui permet de dédoublonner et de calculer les montants récupérables.
+- `Notification.alertId` : rattache une notification à son dossier, ce qui permet de dédoublonner.
+- `Notification.choices` et `Notification.answer` ont été supprimés : les messages ne sont plus interactifs (voir Gardien).
 
 ## Moteur de risque
 
@@ -53,11 +52,12 @@ Points ambigus de la spécification et choix retenus (la solution la plus simple
 ## Gardien
 
 - **Une notification par victime**, qui agrège les numéros signalés et le montant total envoyé au groupe (Papy a envoyé à deux mules).
-- **Canaux : SMS ou e-mail uniquement** (choix produit, remplace le §7.1). Agent de terrain et victimes → SMS (court, urgent). Titulaire d'un compte prêté → e-mail s'il a une adresse, sinon SMS. Le message de prévention (« LENT ») part sur le même canal. Aucune notification dans l'application, qui peut être entre les mains du fraudeur.
+- **Canaux : SMS ou e-mail uniquement** (choix produit, remplace le §7.1). Agent de terrain et victimes → SMS (court, urgent). Titulaire d'un compte prêté → e-mail s'il a une adresse, sinon SMS. Aucune notification dans l'application, qui peut être entre les mains du fraudeur.
 - **Tous les messages sont en français** ; le message en lingala a été retiré.
 - **Reformulation LLM** seulement pour les messages des victimes et des titulaires. Elle est rejetée si elle dépasse 3 lignes, contient un lien ou une demande de code, ou perd un montant. Les messages des agents de terrain ne sont jamais reformulés.
-- **`PAID_ANYWAY`** : l'argent est sorti du tiroir, donc le retrait passe `COMPLETED` (compté perdu) en plus des +30 au score de l'agent.
-- **VERIFY** sans réponse dans `GUARDIAN_TIMEOUT_MS` → `COMPLETED`. Comportement volontairement permissif, conforme à la spec.
+- **Messages à titre informatif uniquement** (choix produit, remplace les réponses du §7) : SMS et e-mails partent d'un expéditeur « no-reply », sans boutons ni question. Le destinataire ne peut pas répondre, et l'endpoint `/guardian/notifications/:id/answer` a été supprimé. Les consignes sont dans le message lui-même : ne pas remettre l'argent (agent), ne plus envoyer d'argent et se rendre en agence (victime), se présenter en agence avec une pièce d'identité et ne pas prêter son compte (titulaire).
+- Conséquences : le bonus +30 « a payé malgré l'alerte » du score agent, la requalification en piratage de compte et les témoignages du dossier disparaissent. Le score agent ne dépend plus que de M6.
+- **VERIFY** : après `GUARDIAN_TIMEOUT_MS`, le retrait passe `COMPLETED`. Comportement volontairement permissif, conforme à la spec.
 
 ## Agent Rouge
 
@@ -69,8 +69,9 @@ Points ambigus de la spécification et choix retenus (la solution la plus simple
 - Mise en page adaptée aux écrans de 1366×768 à 1920×1080, et empilée sur mobile ou tablette :
   - en-tête unique avec les commandes du Rouge et les interrupteurs, plus une ligne de progression du scénario ;
   - 5 KPI au-dessus d'un grand graphe ;
-  - un panneau à onglets **À valider** (avec compteur), **Téléphones** et **Journal**.
-- Les QR codes du jury s'ouvrent dans une fenêtre dédiée (bouton « QR jury »), en grand format.
+  - un panneau à onglets **À valider** (avec compteur) et **Journal** ;
+  - chaque téléphone (AG-007, Papy, Jonathan) a sa propre page `/phone/:type/:id`, ouverte depuis le menu « 📱 Téléphones » de l'en-tête dans un nouvel onglet. Une barre en bas de chaque page permet de passer d'un téléphone à l'autre.
+- Les QR codes du jury ont été retirés : les téléphones s'ouvrent depuis le menu « 📱 Téléphones ».
 - Le graphe sépare les comptes récents (mules) et les comptes prêtés en deux colonnes. Les flux vont ainsi de gauche à droite : victimes → mules → comptes prêtés → agents. Le §11 plaçait les deux types de comptes dans la même colonne.
 - La re-liaison récente s'affiche en badge « 📱 nouveau tél. » sur le compte, et non en nœud séparé. L'API `/graph` renvoie toujours les nœuds `DEVICE` et les arêtes `REBIND`.
 - **Mode clair / sombre** : bouton ☀️/🌙 dans l'en-tête et sur la page téléphone, choix mémorisé dans le navigateur (sombre par défaut). En mode clair, l'échelle `slate` de Tailwind est inversée par variables CSS, et les nuances claires des couleurs d'accent sont remplacées par des nuances foncées.
@@ -79,6 +80,7 @@ Points ambigus de la spécification et choix retenus (la solution la plus simple
 ## Scénario BASE sans compte re-lié
 
 - Le cas « Sarah » (compte prêté re-lié au téléphone du fraudeur) a été retiré à la demande. Le réseau compte **4 comptes** : 3 mules et Jonathan (compte prêté).
+- Les mules portent des noms fictifs : Patrick K., Christelle M. et Junior T. (BASE) ; Rodrigue B., Nadine K., Trésor L., Sandrine N., Dieudonné O. et Ruth S. (Évasion).
 - Empilement : M1 → Jonathan 200 $ (motif piégé), M2 → Jonathan 150 $, **M3 → M1 100 $**. Retraits chez AG-007 : M1 600 $, M2 250 $, M3 100 $, Jonathan 350 $ (total 1 300 $).
 - Scores obtenus : M1 100 (M3, M4, M5, M7, M10), M2 65, M3 65, Jonathan 95 (M4, M7, M8, M10). Comme 3 comptes suspects retirent chez AG-007, M6 se déclenche toujours.
 - La règle M9 (re-liaison récente) reste dans le moteur, mais le scénario de démonstration ne la déclenche plus.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { DemoStateDto, GraphDto, MetricsDto, RuleDto, StreamEvent } from '@mokengeli/shared';
-import { AlertWithNotes, api } from '../api';
+import type { AlertDto, DemoStateDto, GraphDto, MetricsDto, RuleDto, StreamEvent } from '@mokengeli/shared';
+import { api } from '../api';
 import { useDebounced, useStream } from '../hooks/useStream';
 import KpiBar from '../components/KpiBar';
 import RedPanel, { RedControls } from '../components/RedPanel';
@@ -8,16 +8,53 @@ import NetworkGraph from '../components/NetworkGraph';
 import AlertCard from '../components/AlertCard';
 import RuleProposalCard from '../components/RuleProposalCard';
 import Timeline from '../components/Timeline';
-import PhoneSimulator from '../components/PhoneSimulator';
-import QrPanel from '../components/QrPanel';
 import { ThemeToggle } from '../theme';
+import { PHONES, phonePath } from '../phones';
 
-type Tab = 'cases' | 'phones' | 'log';
-const PHONES = [
-  { id: 'AG-007', label: 'Agent AG-007', owner: '🏪 Agent Masina · AG-007' },
-  { id: 'victim-papy', label: 'Papy (victime)', owner: '👤 Papy M.' },
-  { id: 'cust-jonathan', label: 'Jonathan (e-mail)', owner: '👤 Jonathan B.' },
-];
+type Tab = 'cases' | 'log';
+
+/** Header menu: each phone opens in its own browser tab. */
+function PhonesMenu({ unseen, onOpen }: { unseen: boolean; onOpen: () => void }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [open]);
+  return (
+    <div className="relative">
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+          onOpen();
+        }}
+        className="relative rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800"
+      >
+        📱 Téléphones ▾
+        {unseen && <span className="pulse-dot absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-emerald-400" />}
+      </button>
+      {open && (
+        <div className="pop absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-xl">
+          <div className="border-b border-slate-800 px-4 py-2 text-xs text-slate-400">Chaque téléphone s'ouvre dans un nouvel onglet</div>
+          {PHONES.map((p) => (
+            <a key={p.id} href={phonePath(p)} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-800">
+              <span className="text-xl">{p.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-slate-50">{p.name}</span>
+                <span className="block text-xs text-slate-400">
+                  {p.role} · {p.channel}
+                </span>
+              </span>
+              <span className="text-slate-500">↗</span>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Switch({ label, on, disabled, hint, onClick }: { label: string; on: boolean; disabled?: boolean; hint?: string; onClick: () => void }) {
   return (
@@ -34,14 +71,11 @@ export default function Dashboard() {
   const [state, setState] = useState<DemoStateDto | null>(null);
   const [metrics, setMetrics] = useState<MetricsDto | null>(null);
   const [graph, setGraph] = useState<GraphDto>({ nodes: [], edges: [] });
-  const [alerts, setAlerts] = useState<AlertWithNotes[]>([]);
+  const [alerts, setAlerts] = useState<AlertDto[]>([]);
   const [rules, setRules] = useState<RuleDto[]>([]);
   const [events, setEvents] = useState<StreamEvent[]>([]);
-  const [phoneTick, setPhoneTick] = useState(0);
-  const [phone, setPhone] = useState(PHONES[0].id);
   const [tab, setTab] = useState<Tab>('cases');
   const [unseenPhone, setUnseenPhone] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -55,21 +89,28 @@ export default function Dashboard() {
   }, []);
   const refreshSoon = useDebounced(() => void refresh().catch(() => undefined), 300);
 
-  useEffect(() => {
-    void refresh().catch((e: Error) => setToast(`API injoignable : ${e.message}`));
-    void api.events().then(setEvents).catch(() => undefined);
-  }, [refresh]);
-
   const connected = useStream((e) => {
-    if (e.type === 'DEMO_RESET') setEvents([e]);
-    else setEvents((l) => [e, ...l].slice(0, 300));
-    if (e.type === 'GUARDIAN_NOTIFIED' || e.type === 'NOTIFICATION_ANSWERED' || e.type === 'DEMO_RESET') {
-      setPhoneTick((t) => t + 1);
-      if (e.type === 'GUARDIAN_NOTIFIED') setUnseenPhone(true);
-    }
+    if (e.type === 'DEMO_RESET') {
+      setEvents([e]);
+      setUnseenPhone(false);
+    } else setEvents((l) => [e, ...l].slice(0, 300));
+    if (e.type === 'GUARDIAN_NOTIFIED') setUnseenPhone(true);
     if (e.type === 'ACTION_PENDING_APPROVAL' || e.type === 'RULE_PROPOSED') setTab('cases');
     refreshSoon();
   });
+
+  // Initial load, and full reload each time the live stream (re)connects (e.g. after an API restart).
+  const API_DOWN = 'API injoignable';
+  useEffect(() => {
+    let alive = true;
+    refresh()
+      .then(() => alive && setToast((t) => (t?.startsWith(API_DOWN) ? null : t)))
+      .catch((e: Error) => alive && setToast(`${API_DOWN} : ${e.message}`));
+    void api.events().then((l) => alive && setEvents(l)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [refresh, connected]);
 
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -98,10 +139,7 @@ export default function Dashboard() {
 
   const tabBtn = (id: Tab, label: string, badge?: React.ReactNode) => (
     <button
-      onClick={() => {
-        setTab(id);
-        if (id === 'phones') setUnseenPhone(false);
-      }}
+      onClick={() => setTab(id)}
       className={`relative flex flex-1 items-center justify-center gap-2 border-b-2 px-2 py-3 text-sm font-semibold transition ${
         tab === id ? 'border-sky-400 text-slate-50' : 'border-transparent text-slate-400 hover:text-slate-200'
       }`}
@@ -114,7 +152,7 @@ export default function Dashboard() {
   return (
     <div className="flex min-h-screen flex-col lg:h-screen lg:overflow-hidden">
       {/* ---------- header */}
-      <header className="border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur lg:px-6">
+      <header className="relative z-30 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur lg:px-6">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">🛡</span>
@@ -130,9 +168,7 @@ export default function Dashboard() {
               hint={state?.llmAvailable ? undefined : 'Aucune clé LLM : mode déterministe'}
               onClick={() => act(() => api.llm(!state?.llmEnabled))}
             />
-            <button onClick={() => setQrOpen(true)} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800">
-              ▦ QR jury
-            </button>
+            <PhonesMenu unseen={unseenPhone} onOpen={() => setUnseenPhone(false)} />
             <ThemeToggle />
             <span className={`h-2.5 w-2.5 rounded-full ${connected ? 'bg-emerald-400' : 'pulse-dot bg-rose-500'}`} title={connected ? 'Temps réel connecté' : 'Reconnexion…'} />
           </div>
@@ -158,7 +194,6 @@ export default function Dashboard() {
               'À valider',
               pendingCount > 0 ? <span className="rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">{pendingCount}</span> : null,
             )}
-            {tabBtn('phones', 'Téléphones', unseenPhone && tab !== 'phones' ? <span className="pulse-dot h-2 w-2 rounded-full bg-emerald-400" /> : null)}
             {tabBtn('log', 'Journal')}
           </nav>
 
@@ -184,23 +219,6 @@ export default function Dashboard() {
               </div>
             )}
 
-            {tab === 'phones' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-1.5">
-                  {PHONES.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => setPhone(p.id)}
-                      className={`rounded-lg px-2 py-1.5 text-xs font-semibold ${phone === p.id ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-                <PhoneSimulator key={phone} targetId={phone} owner={PHONES.find((p) => p.id === phone)!.owner} refreshKey={phoneTick} />
-              </div>
-            )}
-
             {tab === 'log' && (
               <div className="h-full min-h-[400px]">
                 <Timeline events={events} />
@@ -209,22 +227,6 @@ export default function Dashboard() {
           </div>
         </aside>
       </div>
-
-      {/* ---------- QR modal */}
-      {qrOpen && state && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setQrOpen(false)}>
-          <div className="pop w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-950 p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-1 flex items-center">
-              <h2 className="text-lg font-bold text-slate-50">Scannez pour jouer un rôle</h2>
-              <button className="ml-auto text-2xl leading-none text-slate-400 hover:text-slate-50" onClick={() => setQrOpen(false)}>
-                ×
-              </button>
-            </div>
-            <p className="mb-4 text-sm text-slate-400">Le téléphone doit être sur le même réseau Wi-Fi que cet ordinateur.</p>
-            <QrPanel baseUrl={state.publicWebUrl} size={200} />
-          </div>
-        </div>
-      )}
 
       {toast && <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-rose-600 px-4 py-2 text-sm text-white shadow-xl">{toast}</div>}
     </div>

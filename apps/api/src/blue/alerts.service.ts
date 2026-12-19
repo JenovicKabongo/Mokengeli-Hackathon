@@ -8,7 +8,7 @@ import { parseJson } from '../common/json';
 export class AlertsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(): Promise<(AlertDto & { notes: string[] })[]> {
+  async list(): Promise<AlertDto[]> {
     const alerts = await this.prisma.alert.findMany({ orderBy: { createdAt: 'desc' }, take: 30 });
     const actions = await this.prisma.pendingAction.findMany({ where: { alertId: { in: alerts.map((a) => a.id) } }, orderBy: { createdAt: 'asc' } });
     return alerts.map((a) => ({
@@ -21,10 +21,8 @@ export class AlertsService {
       reasons: parseJson(a.reasons, []),
       explanation: a.explanation,
       manipulationAttempt: a.manipulationAttempt,
-      accountTakeover: a.accountTakeover,
       status: a.status as AlertDto['status'],
       createdAt: a.createdAt.toISOString(),
-      notes: parseJson(a.notes, []),
       actions: actions.filter((x) => x.alertId === a.id).map(toActionDto),
     }));
   }

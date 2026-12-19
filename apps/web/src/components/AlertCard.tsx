@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AlertWithNotes } from '../api';
+import type { AlertDto } from '@mokengeli/shared';
 
 const ACTION: Record<string, { label: string; icon: string }> = {
   freeze_cluster: { label: 'Geler les comptes du réseau', icon: '❄' },
@@ -20,7 +20,7 @@ export const RULE_SHORT: Record<string, string> = {
   PAID: 'A payé malgré l’alerte',
 };
 
-export default function AlertCard({ alert, onApprove, onReject }: { alert: AlertWithNotes; onApprove: (id: string) => void; onReject: (id: string) => void }) {
+export default function AlertCard({ alert, onApprove, onReject }: { alert: AlertDto; onApprove: (id: string) => void; onReject: (id: string) => void }) {
   const pending = alert.actions.filter((a) => a.status === 'PENDING');
   const closed = alert.status === 'CLOSED' && pending.length === 0;
   const [open, setOpen] = useState(!closed);
@@ -61,22 +61,11 @@ export default function AlertCard({ alert, onApprove, onReject }: { alert: Alert
               🛑 <b>Tentative de manipulation de l'IA</b> dans un motif de transfert, ignorée.
             </div>
           )}
-          {alert.accountTakeover && (
-            <div className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-sm text-violet-200">🔓 Requalifié en piratage de compte</div>
-          )}
 
           <div className="rounded-lg bg-sky-500/5 px-3 py-2 text-sm leading-relaxed text-slate-200">
             <div className="mb-0.5 text-xs font-semibold uppercase tracking-wider text-sky-400">Analyse de l'agent Bleu</div>
             {alert.explanation ?? <span className="italic text-slate-500">Analyse en cours…</span>}
           </div>
-
-          {alert.notes.length > 0 && (
-            <ul className="space-y-1 text-xs text-slate-400">
-              {alert.notes.map((n, i) => (
-                <li key={i}>• {n}</li>
-              ))}
-            </ul>
-          )}
 
           {alert.actions.map((a) => (
             <div key={a.id} className={`rounded-lg p-3 ${a.status === 'PENDING' ? 'bg-slate-800' : 'bg-slate-800/40'}`}>

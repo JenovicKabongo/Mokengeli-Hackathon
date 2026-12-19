@@ -70,8 +70,6 @@ model Alert {
   reasons             String
   explanation         String?
   manipulationAttempt Boolean  @default(false)
-  accountTakeover     Boolean  @default(false) // extension: NOT_RECOGNIZED answer
-  notes               String   @default("[]") // extension: case file (testimonies)
   status              String   @default("OPEN") // OPEN | CLOSED
   createdAt           DateTime @default(now())
 }
@@ -103,10 +101,8 @@ model Notification {
   channel   String // SMS | EMAIL
   title     String
   body      String
-  choices   String
   txId      String?
   alertId   String? // extension: link to the case
-  answer    String?
   createdAt DateTime @default(now())
 }
 

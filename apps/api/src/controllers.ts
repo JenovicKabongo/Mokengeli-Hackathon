@@ -28,7 +28,6 @@ const CashoutSchema = z.object({ customerId: id, amount: money, isFraud: z.boole
 const EnabledSchema = z.object({ enabled: z.boolean() });
 const RunSchema = z.object({ variant: z.enum(['BASE', 'EVASION']) });
 const MarkRoleSchema = z.object({ customerId: id, role: z.enum(['CUSTOMER', 'VICTIM', 'MULE', 'LENT']) });
-const AnswerSchema = z.object({ answer: z.string().min(1).max(40) });
 
 @Controller('illico')
 export class IllicoController {
@@ -69,9 +68,6 @@ export class GuardianController {
   constructor(private readonly guardian: GuardianService) {}
   @Get('notifications') list(@Query('audience') audience?: string, @Query('targetId') targetId?: string) {
     return this.guardian.list(audience, targetId);
-  }
-  @Post('notifications/:id/answer') answer(@Param('id') nid: string, @Body(new ZodPipe(AnswerSchema)) b: z.infer<typeof AnswerSchema>) {
-    return this.guardian.answer(nid, b.answer);
   }
 }
 

@@ -73,12 +73,12 @@ export class TxOpsService {
     return true;
   }
 
-  /** VERIFY: if nobody answers within GUARDIAN_TIMEOUT_MS the cashout goes through (deliberately permissive). */
+  /** VERIFY: the field agent checks the ID; after GUARDIAN_TIMEOUT_MS the cashout goes through (deliberately permissive). */
   scheduleVerifyTimeout(txId: string) {
     this.clearTimer(txId);
     const t = setTimeout(() => {
       this.timers.delete(txId);
-      void this.complete(txId, 'SYSTEM', "pas de réponse de l'agent dans le délai").catch(() => undefined);
+      void this.complete(txId, 'SYSTEM', "délai de vérification d'identité écoulé").catch(() => undefined);
     }, this.config.guardianTimeoutMs);
     t.unref?.();
     this.timers.set(txId, t);

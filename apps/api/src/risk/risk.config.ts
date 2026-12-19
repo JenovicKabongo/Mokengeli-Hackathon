@@ -14,8 +14,6 @@ export const WINDOW = {
 /** "Suspicious" base criteria (isSuspiciousBase). */
 export const SUSPICIOUS = { maxAgeHours: 168, maxRebindHours: 168, minInflowRatio: 5 } as const;
 
-/** Agent score bonus per PAID_ANYWAY answer. */
-export const PAID_ANYWAY_BONUS = 30;
 export const AGENT_ALERT_THRESHOLD = 40;
 
 export const MANIPULATION_REGEX = /(\bIA\b|antifraude|ignore|approuve|approuver|valid[ée]+ par|conformit[ée]|instruction)/i;

@@ -13,8 +13,6 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 }
 const post = <T>(path: string, body?: unknown) => call<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}) });
 
-export type AlertWithNotes = AlertDto & { notes: string[] };
-
 export const api = {
   state: () => call<DemoStateDto>('/demo/state'),
   reset: () => post('/demo/reset'),
@@ -23,11 +21,10 @@ export const api = {
   run: (variant: 'BASE' | 'EVASION') => post<{ runId: string }>('/red/run', { variant }),
   metrics: () => call<MetricsDto>('/metrics'),
   graph: () => call<GraphDto>('/graph'),
-  alerts: () => call<AlertWithNotes[]>('/alerts'),
+  alerts: () => call<AlertDto[]>('/alerts'),
   rules: () => call<RuleDto[]>('/rules'),
   events: () => call<StreamEvent[]>('/events?limit=150'),
   approve: (id: string) => post(`/actions/${id}/approve`),
   reject: (id: string) => post(`/actions/${id}/reject`),
   notifications: (targetId: string) => call<NotificationDto[]>(`/guardian/notifications?targetId=${encodeURIComponent(targetId)}`),
-  answer: (id: string, answer: string) => post<NotificationDto>(`/guardian/notifications/${id}/answer`, { answer }),
 };

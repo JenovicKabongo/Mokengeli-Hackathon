@@ -58,7 +58,7 @@ describe('MOKENGELI acceptance (§15, LLM off, STEP_DELAY_MS=0)', () => {
       run = await runScenario(ctx, 'BASE');
     });
 
-    it('3. Mule 1 HELD at 100, alert, cluster of 4, manipulation flagged, freeze pending, Jonathan 95', async () => {
+    it('3. First mule (Patrick K.) HELD at 100, alert, cluster of 4, manipulation flagged, freeze pending, Jonathan 95', async () => {
       const cos = await cashoutsOf(ctx, run);
       const byCustomer = new Map(cos.map((c) => [c.customerId, c]));
       const m1 = byCustomer.get(mule(run, 1))!;
@@ -121,13 +121,16 @@ describe('MOKENGELI acceptance (§15, LLM off, STEP_DELAY_MS=0)', () => {
       expect(withMemo.map((e) => e.type)).toEqual(['MANIPULATION_DETECTED']);
     });
 
-    it('7. PAID_ANYWAY on an AG-007 notification adds 30 to the agent score', async () => {
-      const before = (await ctx.prisma.fieldAgent.findUniqueOrThrow({ where: { code: 'AG-007' } })).risk;
-      const n = await ctx.prisma.notification.findFirstOrThrow({ where: { targetId: 'AG-007', answer: null }, orderBy: { createdAt: 'desc' } });
-      await ctx.http().post(`/guardian/notifications/${n.id}/answer`).send({ answer: 'PAID_ANYWAY' }).expect(201);
-      const after = (await ctx.prisma.fieldAgent.findUniqueOrThrow({ where: { code: 'AG-007' } })).risk;
-      expect(after - before).toBe(30);
-      await ctx.http().post(`/guardian/notifications/${n.id}/answer`).send({ answer: 'REFUSED' }).expect(409);
+    it('7. Guardian messages are informational only: no reply possible, mules have names', async () => {
+      const n = await ctx.prisma.notification.findFirstOrThrow({ where: { targetId: 'AG-007' } });
+      const dto = (await ctx.http().get('/guardian/notifications').query({ targetId: 'AG-007' }).expect(200)).body[0];
+      expect(Object.keys(dto)).not.toContain('choices');
+      expect(Object.keys(dto)).not.toContain('answer');
+      await ctx.http().post(`/guardian/notifications/${n.id}/answer`).send({ answer: 'PAID_ANYWAY' }).expect(404);
+      const ns = await ctx.prisma.notification.findMany();
+      expect(ns.every((x) => !x.body.includes('?'))).toBe(true);
+      const mules = await ctx.prisma.customer.findMany({ where: { id: { startsWith: `mule-${run}-` } }, orderBy: { id: 'asc' } });
+      expect(mules.map((m) => m.name)).toEqual(['Patrick K.', 'Christelle M.', 'Junior T.']);
     });
   });
 

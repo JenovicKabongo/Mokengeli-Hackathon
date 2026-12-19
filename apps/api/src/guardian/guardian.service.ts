@@ -1,6 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Notification } from '@prisma/client';
-import type { NotificationChoice, NotificationDto } from '@mokengeli/shared';
+import type { NotificationDto } from '@mokengeli/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { EventsService } from '../events/events.service';
 import { ClockService } from '../common/clock.service';
@@ -109,7 +109,7 @@ export class GuardianService {
     targetName?: string,
   ): Promise<Notification> {
     const n = await this.prisma.notification.create({
-      data: { audience, targetId, channel, title: tpl.title, body: tpl.body, choices: JSON.stringify(tpl.choices), txId, alertId, createdAt: this.clock.now() },
+      data: { audience, targetId, channel, title: tpl.title, body: tpl.body, txId, alertId, createdAt: this.clock.now() },
     });
     const who = audience === 'FIELD_AGENT' ? `l'agent ${targetId}` : `${targetName ?? targetId}`;
     await this.events.emit('GUARDIAN_NOTIFIED', 'GUARDIAN', `${tpl.title} → ${who} (${T.CHANNEL_NOTES[channel]})`, {
@@ -153,8 +153,6 @@ export class GuardianService {
     }
   }
 
-  // ------------------------------------------------------------------ inbound
-
   async list(audience?: string, targetId?: string): Promise<NotificationDto[]> {
     const rows = await this.prisma.notification.findMany({
       where: { ...(audience ? { audience } : {}), ...(targetId ? { targetId } : {}) },
@@ -162,96 +160,6 @@ export class GuardianService {
       take: 100,
     });
     return rows.map(toDto);
-  }
-
-  async answer(id: string, answer: string): Promise<NotificationDto> {
-    const n = await this.prisma.notification.findUnique({ where: { id } });
-    if (!n) throw new NotFoundException('Notification inconnue');
-    const choices = parseJson<NotificationChoice[]>(n.choices, []);
-    if (!choices.some((c) => c.value === answer)) throw new BadRequestException('Réponse non proposée');
-    if (n.answer) throw new ConflictException('Déjà répondu');
-    const r = await this.prisma.notification.updateMany({ where: { id, answer: null }, data: { answer } });
-    if (r.count === 0) throw new ConflictException('Déjà répondu');
-
-    const label = choices.find((c) => c.value === answer)!.label;
-    const who = n.audience === 'FIELD_AGENT' ? `Agent ${n.targetId}` : (await this.prisma.customer.findUnique({ where: { id: n.targetId } }))?.name ?? n.targetId;
-    const extra: Record<string, unknown> = {};
-
-    switch (answer) {
-      case 'REFUSED':
-        extra.cooperative = true;
-        break;
-      case 'PAID_ANYWAY':
-        // Cash already left the drawer: the held cashout is in fact paid.
-        if (n.txId) await this.txOps.complete(n.txId, 'HUMAN', "l'agent a payé malgré l'alerte");
-        extra.agentRisk = await this.agentRisk.update(n.targetId);
-        break;
-      case 'VERIFIED':
-        if (n.txId) await this.txOps.complete(n.txId, 'HUMAN', 'identité vérifiée par l’agent');
-        break;
-      case 'SCAMMED': {
-        const recoverable = await this.recoverableFor(n.targetId, n.alertId);
-        extra.recoverableAmount = recoverable;
-        await this.addNote(n.alertId, `Témoignage de ${who} : victime d'une arnaque. ${recoverable > 0 ? `${fmtUsd(recoverable)} récupérables (gelés).` : ''}`);
-        break;
-      }
-      case 'LEGIT':
-        await this.addNote(n.alertId, `${who} déclare une opération normale.`);
-        break;
-      case 'LENT':
-        await this.addNote(n.alertId, `Témoignage de ${who} : a prêté son compte à un tiers.`);
-        await this.prisma.notification.create({
-          data: {
-            audience: n.audience,
-            targetId: n.targetId,
-            channel: n.channel,
-            title: 'ℹ️ Prévention',
-            body: T.PREVENTION_MESSAGE,
-            choices: '[]',
-            alertId: n.alertId,
-            createdAt: this.clock.now(),
-          },
-        });
-        break;
-      case 'NOT_RECOGNIZED':
-        extra.requalified = 'ACCOUNT_TAKEOVER';
-        if (n.alertId) await this.prisma.alert.update({ where: { id: n.alertId }, data: { accountTakeover: true } });
-        await this.addNote(n.alertId, `${who} ne reconnaît pas les opérations : cas requalifié en piratage de compte.`);
-        break;
-    }
-
-    const summary =
-      answer === 'NOT_RECOGNIZED' ? `${who} : « ${label} » → requalifié en piratage de compte` : `${who} a répondu : « ${label} »`;
-    await this.events.emit('NOTIFICATION_ANSWERED', 'HUMAN', summary, {
-      notificationId: id,
-      audience: n.audience,
-      targetId: n.targetId,
-      answer,
-      txId: n.txId,
-      alertId: n.alertId,
-      ...extra,
-    });
-    return toDto((await this.prisma.notification.findUnique({ where: { id } }))!);
-  }
-
-  private async recoverableFor(victimId: string, alertId: string | null): Promise<number> {
-    if (!alertId) return 0;
-    const alert = await this.prisma.alert.findUnique({ where: { id: alertId } });
-    const cluster = parseJson<string[]>(alert?.clusterIds, []);
-    const frozen = new Set(
-      (await this.prisma.customer.findMany({ where: { id: { in: cluster }, status: 'FROZEN' }, select: { id: true } })).map((c) => c.id),
-    );
-    const sent = await this.prisma.transaction.findMany({ where: { type: 'TRANSFER', customerId: victimId, toCustomerId: { in: [...frozen] } } });
-    return sent.reduce((a, t) => a + t.amount, 0);
-  }
-
-  private async addNote(alertId: string | null, note: string) {
-    if (!alertId) return;
-    const a = await this.prisma.alert.findUnique({ where: { id: alertId } });
-    if (!a) return;
-    const notes = parseJson<string[]>(a.notes, []);
-    notes.push(note);
-    await this.prisma.alert.update({ where: { id: alertId }, data: { notes: JSON.stringify(notes) } });
   }
 }
 
@@ -264,9 +172,7 @@ export function toDto(n: Notification): NotificationDto {
     channelNote: T.CHANNEL_NOTES[n.channel] ?? null,
     title: n.title,
     body: n.body,
-    choices: parseJson(n.choices, []),
     txId: n.txId,
-    answer: n.answer,
     createdAt: n.createdAt.toISOString(),
   };
 }
