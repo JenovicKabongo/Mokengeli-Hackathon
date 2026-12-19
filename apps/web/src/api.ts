@@ -17,7 +17,6 @@ export const api = {
   state: () => call<DemoStateDto>('/demo/state'),
   reset: () => post('/demo/reset'),
   shield: (enabled: boolean) => post<DemoStateDto>('/demo/shield', { enabled }),
-  llm: (enabled: boolean) => post<DemoStateDto>('/demo/llm', { enabled }),
   run: (variant: 'BASE' | 'EVASION') => post<{ runId: string }>('/red/run', { variant }),
   metrics: () => call<MetricsDto>('/metrics'),
   graph: () => call<GraphDto>('/graph'),

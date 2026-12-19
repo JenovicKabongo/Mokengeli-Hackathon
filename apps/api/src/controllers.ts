@@ -80,9 +80,6 @@ export class DemoController {
   @Post('shield') shield(@Body(new ZodPipe(EnabledSchema)) b: { enabled: boolean }) {
     return this.demo.setShield(b.enabled);
   }
-  @Post('llm') llm(@Body(new ZodPipe(EnabledSchema)) b: { enabled: boolean }) {
-    return this.demo.setLlm(b.enabled);
-  }
   @Get('state') state() {
     return this.demo.state();
   }

@@ -56,9 +56,9 @@ function PhonesMenu({ unseen, onOpen }: { unseen: boolean; onOpen: () => void })
   );
 }
 
-function Switch({ label, on, disabled, hint, onClick }: { label: string; on: boolean; disabled?: boolean; hint?: string; onClick: () => void }) {
+function Switch({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} disabled={disabled} title={hint} className="flex items-center gap-2 text-sm font-medium text-slate-300 disabled:cursor-not-allowed disabled:opacity-40">
+    <button onClick={onClick} className="flex items-center gap-2 text-sm font-medium text-slate-300">
       <span className={`relative h-6 w-11 rounded-full transition ${on ? 'bg-emerald-500' : 'bg-slate-700'}`}>
         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? 'left-[22px]' : 'left-0.5'}`} />
       </span>
@@ -161,13 +161,14 @@ export default function Dashboard() {
           <RedControls state={state} busy={busy} onRun={(v) => act(() => api.run(v))} onReset={() => act(() => api.reset())} />
           <div className="ml-auto flex items-center gap-5">
             <Switch label="Bouclier" on={!!state?.shield} onClick={() => act(() => api.shield(!state?.shield))} />
-            <Switch
-              label="IA"
-              on={!!state?.llmEnabled}
-              disabled={!state?.llmAvailable}
-              hint={state?.llmAvailable ? undefined : 'Aucune clé LLM : mode déterministe'}
-              onClick={() => act(() => api.llm(!state?.llmEnabled))}
-            />
+            {state && (
+              <span
+                title={state.llmEnabled ? 'Clé API configurée : explications et règles rédigées par l’IA' : 'Aucune clé API configurée : le blocage et les explications restent automatiques'}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${state.llmEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}
+              >
+                {state.llmEnabled ? '✨ IA active' : 'Mode sans IA'}
+              </span>
+            )}
             <PhonesMenu unseen={unseenPhone} onOpen={() => setUnseenPhone(false)} />
             <ThemeToggle />
             <span className={`h-2.5 w-2.5 rounded-full ${connected ? 'bg-emerald-400' : 'pulse-dot bg-rose-500'}`} title={connected ? 'Temps réel connecté' : 'Reconnexion…'} />

@@ -8,18 +8,14 @@ dotenv.config({ path: path.resolve(__dirname, '../../../../.env'), quiet: true }
 const num = (v: string | undefined, d: number) => (v === undefined || v === '' || isNaN(Number(v)) ? d : Number(v));
 
 export function loadConfig() {
-  const apiKey = process.env.LLM_API_KEY ?? '';
-  let llmEnabled = (process.env.LLM_ENABLED ?? 'true') === 'true';
-  if (llmEnabled && !apiKey) {
-    console.warn('[CONFIG] LLM_API_KEY is empty: LLM disabled (deterministic fallback only).');
-    llmEnabled = false;
-  }
+  // The AI is on exactly when an API key is configured; otherwise the deterministic mode is used. No runtime switch.
+  const apiKey = (process.env.LLM_API_KEY ?? '').trim();
+  if (!apiKey) console.warn('[CONFIG] LLM_API_KEY is empty: running without AI (deterministic mode).');
   return {
     llmApiKey: apiKey,
     llmModel: process.env.LLM_MODEL || 'claude-opus-5-5',
     llmTimeoutMs: num(process.env.LLM_TIMEOUT_MS, 8000),
-    llmEnabledDefault: llmEnabled,
-    llmAvailable: !!apiKey,
+    llmEnabled: !!apiKey,
     stepDelayMs: num(process.env.STEP_DELAY_MS, 1500),
     guardianTimeoutMs: num(process.env.GUARDIAN_TIMEOUT_MS, 20000),
     publicWebUrl: (process.env.PUBLIC_WEB_URL || 'http://localhost:5173').replace(/\/$/, ''),

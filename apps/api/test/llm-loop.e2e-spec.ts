@@ -60,7 +60,6 @@ describe('Blue LLM loop (scripted client)', () => {
   const saved = { ...process.env };
 
   beforeAll(async () => {
-    process.env.LLM_ENABLED = 'true';
     process.env.LLM_API_KEY = 'scripted';
     const mod = await Test.createTestingModule({ imports: [AppModule] }).overrideProvider(LLM_CLIENT).useValue(fake).compile();
     app = mod.createNestApplication({ logger: ['error'] });

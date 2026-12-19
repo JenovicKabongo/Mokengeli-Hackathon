@@ -36,7 +36,7 @@ Points ambigus de la spécification et choix retenus (la solution la plus simple
 - L'extrait du motif piégé apparaît dans l'événement `MANIPULATION_DETECTED`, pour que l'analyste voie la tentative. Il est masqué dans les événements `BLUE_TOOL_CALL`.
 - `suspend_agent_float` peut être proposé par l'alerte AGENT (M6) ou par l'alerte TRANSACTION, si au moins 3 comptes du groupe ont retiré chez le même agent. Le dédoublonnage garantit une seule action.
 - LLM : modèle par défaut `claude-opus-5-5` avec `effort: low`, pour répondre en quelques secondes pendant la démo. `maxRetries: 0`, et chaque appel est borné par `LLM_TIMEOUT_MS`. Une réponse `refusal`, `max_tokens` ou inattendue déclenche le fallback. On n'utilise pas les fallbacks de modèle côté serveur, car le fallback déterministe joue ce rôle.
-- L'IA ne peut pas être activée sans clé (`LLM_API_KEY` vide → `llmEnabled` forcé à faux, interrupteur grisé).
+- **Pas d'interrupteur IA** (choix produit) : l'IA est active si et seulement si `LLM_API_KEY` est renseignée au démarrage, sinon le mode sans IA (déterministe) est utilisé. L'endpoint `/demo/llm` et la variable `LLM_ENABLED` ont été supprimés. L'en-tête affiche un simple badge « ✨ IA active » / « Mode sans IA ».
 
 ## Boucle d'apprentissage
 
@@ -67,7 +67,7 @@ Points ambigus de la spécification et choix retenus (la solution la plus simple
 ## Interface (refonte)
 
 - Mise en page adaptée aux écrans de 1366×768 à 1920×1080, et empilée sur mobile ou tablette :
-  - en-tête unique avec les commandes du Rouge et les interrupteurs, plus une ligne de progression du scénario ;
+  - en-tête unique avec les commandes du Rouge, l'interrupteur du bouclier et le badge IA, plus une ligne de progression du scénario ;
   - 5 KPI au-dessus d'un grand graphe ;
   - un panneau à onglets **À valider** (avec compteur) et **Journal** ;
   - chaque téléphone (AG-007, Papy, Jonathan) a sa propre page `/phone/:type/:id`, ouverte depuis le menu « 📱 Téléphones » de l'en-tête dans un nouvel onglet. Une barre en bas de chaque page permet de passer d'un téléphone à l'autre.

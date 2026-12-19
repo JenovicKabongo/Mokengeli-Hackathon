@@ -30,7 +30,6 @@ export type EventType =
   | 'SCENARIO_STEP'
   | 'SCENARIO_ENDED'
   | 'SHIELD_CHANGED'
-  | 'LLM_CHANGED'
   | 'DEMO_RESET';
 
 export interface StreamEvent {
@@ -175,7 +174,6 @@ export interface MetricsDto {
 export interface DemoStateDto {
   shield: boolean;
   llmEnabled: boolean;
-  llmAvailable: boolean;
   publicWebUrl: string;
   runningScenario: { runId: string; variant: 'BASE' | 'EVASION' } | null;
 }

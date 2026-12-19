@@ -10,6 +10,6 @@ async function bootstrap() {
   app.enableCors({ origin: true });
   app.enableShutdownHooks();
   await app.listen(config.port, '0.0.0.0');
-  Logger.log(`MOKENGELI API on http://0.0.0.0:${config.port} — LLM ${config.llmEnabledDefault ? `ON (${config.llmModel})` : 'OFF'} — QR base ${config.publicWebUrl}`, 'BOOT');
+  Logger.log(`MOKENGELI API on http://0.0.0.0:${config.port} — IA ${config.llmEnabled ? `active (${config.llmModel})` : 'non configurée : mode sans IA'} — pages téléphone ${config.publicWebUrl}`, 'BOOT');
 }
 void bootstrap();

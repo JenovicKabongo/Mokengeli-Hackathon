@@ -1,12 +1,11 @@
 import { parseJson } from '../src/common/json';
 import { Ctx, cashoutsOf, createApp, resetAndShield, runScenario } from './helpers';
 
-/** §15.12 — LLM_ENABLED=true with an invalid key: same functional result through the fallback. */
+/** §15.12 — an (invalid) API key is configured, so the AI is on: same functional result through the fallback. */
 describe('LLM enabled with an invalid key', () => {
   let ctx: Ctx;
   const saved = { ...process.env };
   beforeAll(async () => {
-    process.env.LLM_ENABLED = 'true';
     process.env.LLM_API_KEY = 'sk-ant-invalid-key-for-tests';
     process.env.LLM_TIMEOUT_MS = '4000';
     ctx = await createApp();

@@ -31,21 +31,11 @@ export class DemoService {
     return this.state();
   }
 
-  async setLlm(enabled: boolean) {
-    this.state$.setLlm(enabled);
-    const on = this.state$.llmEnabled;
-    await this.events.emit('LLM_CHANGED', 'HUMAN', on ? 'IA générative activée' : enabled ? 'IA indisponible (pas de clé) : mode déterministe' : 'IA générative coupée : mode déterministe', {
-      enabled: on,
-    });
-    return this.state();
-  }
-
   state(): DemoStateDto {
     const r = this.state$.running;
     return {
       shield: this.state$.shield,
       llmEnabled: this.state$.llmEnabled,
-      llmAvailable: this.state$.config.llmAvailable,
       publicWebUrl: this.state$.config.publicWebUrl,
       runningScenario: r ? { runId: r.runId, variant: r.variant } : null,
     };
