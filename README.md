@@ -67,7 +67,7 @@ les calibrages du §5.5, la boucle LLM (client scripté et hostile : garde-fous 
    l'agent Bleu explique et signale la **tentative de manipulation de l'IA**, et le téléphone de l'agent affiche « Ne remettez pas l'argent ».
    **Valider** le gel puis la suspension du float. **1 300 $ sauvés.**
 3. Menu **📱 Téléphones** : ouvrir les pages de **Papy** (SMS de victime) et de **Jonathan** (e-mail : son compte a servi de relais), chacune dans son onglet. Les usagers ne sont prévenus que par **SMS** ou **e-mail**.
-4. Le badge de l'en-tête indique **« ✨ IA active »** (clé configurée) ou **« Mode sans IA »**. Dans les deux cas, le blocage est identique : il repose sur le moteur déterministe.
+4. Avec ou sans clé API (IA active ou non), le blocage est identique : il repose sur le moteur déterministe.
 5. Lancer « ▶ Évasion » : 6 comptes isolés, **1 020 $ passent**. L'agent Bleu propose la règle L1 (retraits synchronisés dans une même zone),
    testée sur l'historique. Cliquer **Activer**. Relancer « ▶ Évasion » : **bloquée**.
 

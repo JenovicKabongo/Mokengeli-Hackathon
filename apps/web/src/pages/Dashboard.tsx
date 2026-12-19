@@ -161,14 +161,6 @@ export default function Dashboard() {
           <RedControls state={state} busy={busy} onRun={(v) => act(() => api.run(v))} onReset={() => act(() => api.reset())} />
           <div className="ml-auto flex items-center gap-5">
             <Switch label="Bouclier" on={!!state?.shield} onClick={() => act(() => api.shield(!state?.shield))} />
-            {state && (
-              <span
-                title={state.llmEnabled ? 'Clé API configurée : explications et règles rédigées par l’IA' : 'Aucune clé API configurée : le blocage et les explications restent automatiques'}
-                className={`rounded-full px-2.5 py-1 text-xs font-semibold ${state.llmEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-slate-800 text-slate-400'}`}
-              >
-                {state.llmEnabled ? '✨ IA active' : 'Mode sans IA'}
-              </span>
-            )}
             <PhonesMenu unseen={unseenPhone} onOpen={() => setUnseenPhone(false)} />
             <ThemeToggle />
             <span className={`h-2.5 w-2.5 rounded-full ${connected ? 'bg-emerald-400' : 'pulse-dot bg-rose-500'}`} title={connected ? 'Temps réel connecté' : 'Reconnexion…'} />
