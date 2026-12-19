@@ -151,8 +151,9 @@ export class BlueService implements OnModuleInit {
     const agentNames = agents.map((c) => `${snap.agents.get(c)?.name ?? c} (${c})`).join(', ') || tx.agentCode;
     const fresh = await this.prisma.alert.findUnique({ where: { id: alertId } });
     const text =
-      `Réseau de ${cluster.length} comptes liés par ${facts.links.length} transferts (${recent} créés récemment, ${cluster.length - recent} comptes anciens au comportement anormal). ` +
-      `${fmtUsd(facts.totalFromVictims)} reçus de ${facts.upstreamVictims.length} victimes, retirés chez ${agentNames}.` +
+      `Réseau de ${plural(cluster.length, 'compte lié', 'comptes liés')} par ${plural(facts.links.length, 'transfert', 'transferts')} ` +
+      `(${recent} ${recent > 1 ? 'créés' : 'créé'} récemment, ${plural(cluster.length - recent, 'compte ancien', 'comptes anciens')} au comportement anormal). ` +
+      `${fmtUsd(facts.totalFromVictims)} ${facts.totalFromVictims > 1 ? 'reçus' : 'reçu'} de ${plural(facts.upstreamVictims.length, 'victime', 'victimes')}, retirés chez ${agentNames}.` +
       (fresh?.manipulationAttempt ? " Tentative de manipulation de l'IA détectée dans un motif de transfert." : '');
     await this.saveExplanation(alertId, text, 'FALLBACK');
   }
@@ -262,3 +263,5 @@ export class BlueService implements OnModuleInit {
     await this.events.emit('BLUE_DECISION', 'BLUE', text, { runId, source: explanation ? 'LLM' : 'FALLBACK', kind: 'INCIDENT', proposed }, runId);
   }
 }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;

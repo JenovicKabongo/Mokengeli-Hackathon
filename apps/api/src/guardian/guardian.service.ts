@@ -10,12 +10,12 @@ import { TxOpsService } from '../illico/tx-ops.service';
 import { LlmService } from '../llm/llm.service';
 import { textOf } from '../llm/llm.types';
 import { fmtUsd, parseJson } from '../common/json';
-import { accountAgeHours, inflow24h, latestRebind } from '../risk/engine';
+import { accountAgeHours, inflow24h } from '../risk/engine';
 import { SUSPICIOUS, WINDOW } from '../risk/risk.config';
 import * as T from './templates';
 
 type Audience = 'FIELD_AGENT' | 'VICTIM' | 'ACCOUNT_HOLDER';
-type Channel = 'AGENT_TERMINAL' | 'APP_PUSH' | 'SMS' | 'CALL_CENTER';
+type Channel = 'SMS' | 'EMAIL';
 
 @Injectable()
 export class GuardianService {
@@ -31,16 +31,15 @@ export class GuardianService {
     private readonly llm: LlmService,
   ) {}
 
-  /** §7.1 — the right channel for the right person. */
+  /**
+   * Users are only notified by SMS or e-mail (never inside the app, which may be in the fraudster's hands).
+   * Urgent and short (field agent with the customer in front of him, victims) → SMS.
+   * Account holder (longer message, account suspended) → e-mail, SMS if no address is known.
+   */
   async pickChannel(audience: Audience, targetId: string): Promise<Channel> {
-    if (audience === 'FIELD_AGENT') return 'AGENT_TERMINAL';
-    if (audience === 'VICTIM') return 'APP_PUSH';
-    const snap = await this.risk.snapshot();
-    const asOf = this.clock.nowMs();
-    const rebind = latestRebind(snap, targetId, asOf);
-    // The app is bound to another phone (possibly the fraudster's): never push into it.
-    if (rebind && (asOf - rebind.linkedAt) / 3_600_000 < SUSPICIOUS.maxRebindHours) return 'SMS';
-    return 'APP_PUSH';
+    if (audience !== 'ACCOUNT_HOLDER') return 'SMS';
+    const c = await this.prisma.customer.findUnique({ where: { id: targetId }, select: { email: true } });
+    return c?.email ? 'EMAIL' : 'SMS';
   }
 
   // ------------------------------------------------------------------ outbound
@@ -52,7 +51,7 @@ export class GuardianService {
     if (!tx || tx.agentCode !== agentCode) return null;
     const customer = await this.prisma.customer.findUnique({ where: { id: tx.customerId }, select: { name: true } });
     const tpl = mode === 'HOLD' ? T.fieldAgentHold(tx.amount, customer?.name ?? '?') : T.fieldAgentVerify(tx.amount, customer?.name ?? '?');
-    return this.create('FIELD_AGENT', agentCode, 'AGENT_TERMINAL', tpl, txId, alertId ?? null, tx.scenarioRunId);
+    return this.create('FIELD_AGENT', agentCode, await this.pickChannel('FIELD_AGENT', agentCode), tpl, txId, alertId ?? null, tx.scenarioRunId);
   }
 
   /** Victims upstream of a cluster: one message per victim, listing the flagged numbers. */
@@ -70,12 +69,11 @@ export class GuardianService {
       const dup = await this.prisma.notification.findFirst({ where: { audience: 'VICTIM', targetId: id, alertId } });
       if (dup) continue;
       const victim = snap.customers.get(id)!;
-      const lang = (await this.prisma.customer.findUnique({ where: { id }, select: { lang: true } }))?.lang ?? 'fr';
       const phones = [...new Set(sent.map((t) => snap.customers.get(t.toCustomerId!)?.phone ?? '?'))];
       const amount = sent.reduce((a, t) => a + t.amount, 0);
-      const tpl = T.victim(phones, amount, lang);
-      if (lang !== 'ln') tpl.body = await this.maybeRephrase(tpl.body);
-      const n = await this.create('VICTIM', id, 'APP_PUSH', tpl, null, alertId, null, victim.name);
+      const tpl = T.victim(phones, amount);
+      tpl.body = await this.maybeRephrase(tpl.body);
+      const n = await this.create('VICTIM', id, await this.pickChannel('VICTIM', id), tpl, null, alertId, null, victim.name);
       out.push(n);
     }
     return out;
@@ -93,14 +91,8 @@ export class GuardianService {
       const dup = await this.prisma.notification.findFirst({ where: { audience: 'ACCOUNT_HOLDER', targetId: id, alertId } });
       if (dup) continue;
       const channel = await this.pickChannel('ACCOUNT_HOLDER', id);
-      let tpl: T.Template;
-      if (channel === 'SMS') {
-        const rebind = latestRebind(snap, id, asOf)!;
-        tpl = T.holderSms(new Date(rebind.linkedAt));
-      } else {
-        tpl = T.holderApp(inflow24h(snap, id, asOf));
-        tpl.body = await this.maybeRephrase(tpl.body);
-      }
+      const tpl = T.holder(inflow24h(snap, id, asOf));
+      tpl.body = await this.maybeRephrase(tpl.body);
       out.push(await this.create('ACCOUNT_HOLDER', id, channel, tpl, null, alertId, null, snap.customers.get(id)?.name));
     }
     return out;

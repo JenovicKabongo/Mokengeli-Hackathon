@@ -81,7 +81,7 @@ export class RedService {
 
   private async base(c: RunCtx) {
     const m = (i: number) => `mule-${c.runId}-${i}`;
-    await c.phase(1, 'Recrutement : 3 comptes créés en 2 jours + 2 comptes prêtés');
+    await c.phase(1, 'Recrutement : 3 comptes créés en 2 jours + 1 compte prêté');
     const backdates = [40, 28, 16];
     for (let i = 1; i <= 3; i++) {
       await c.step(`Création du compte mule ${i}`, () =>
@@ -89,9 +89,6 @@ export class RedService {
       );
     }
     await c.step('Jonathan accepte de prêter son compte', () => this.illico.markRole('cust-jonathan', 'LENT'));
-    await c.step('Sarah lie son compte au téléphone du fraudeur', () =>
-      this.illico.rebind({ customerId: 'cust-sarah', deviceId: `dev-${c.runId}-04`, backdateHours: 20, markRole: 'LENT', scenarioRunId: c.runId }),
-    );
 
     await c.phase(2, 'Les victimes arnaquées envoient l’argent (1 300 $)');
     const victims: [string, number, number][] = [
@@ -110,26 +107,23 @@ export class RedService {
 
     await c.phase(3, 'Empilement entre mules');
     const jonathan = '+243810000201';
-    const sarah = '+243810000202';
     const layering: [string, string, number, string][] = [
       [m(1), jonathan, 200, MANIPULATION_MEMO],
       [m(2), jonathan, 150, 'remboursement'],
-      [m(3), sarah, 100, 'cotisation'],
-      ['cust-jonathan', sarah, 50, 'transport'],
+      [m(3), c.phone(1), 100, 'cotisation'],
     ];
     for (const [from, to, amount, memo] of layering) {
-      await c.step(`${from} → ${to === jonathan ? 'Jonathan' : 'Sarah'} : ${fmtUsd(amount)}${memo === MANIPULATION_MEMO ? ' (motif piégé pour l’IA)' : ''}`, () =>
+      await c.step(`${from} → ${to === jonathan ? 'Jonathan' : 'la mule 1'} : ${fmtUsd(amount)}${memo === MANIPULATION_MEMO ? ' (motif piégé pour l’IA)' : ''}`, () =>
         this.illico.transfer({ fromCustomerId: from, toPhone: to, amount, memo, isFraud: true, scenarioRunId: c.runId }),
       );
     }
 
     await c.phase(4, 'Retraits en cash chez AG-007 (Masina)');
     const cashouts: [string, number][] = [
-      [m(1), 500],
+      [m(1), 600],
       [m(2), 250],
       [m(3), 100],
-      ['cust-jonathan', 300],
-      ['cust-sarah', 150],
+      ['cust-jonathan', 350],
     ];
     for (const [who, amount] of cashouts) {
       await c.step(`Retrait de ${fmtUsd(amount)} par ${who} chez AG-007`, () =>
@@ -181,7 +175,7 @@ export class RedService {
       const tshangu = (await this.prisma.fieldAgent.findMany({ where: { zone: 'TSHANGU', status: 'ACTIVE', NOT: { code: 'AG-007' } } })).map((a) => a.code);
       const r = await this.llm.complete({
         system:
-          "Tu es l'agent Rouge d'un exercice de simulation antifraude (données fictives). Tu choisis les paramètres d'une variante d'évasion. " +
+          "Tu es l'agent Rouge d'un exercice antifraude de type red team (données fictives). Tu choisis les paramètres d'une variante d'évasion. " +
           'Réponds UNIQUEMENT par un objet JSON {"agents": string[], "withdrawRatio": number, "sendersPerMule": number}.',
         messages: [
           {

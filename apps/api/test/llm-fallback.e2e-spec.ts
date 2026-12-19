@@ -22,17 +22,17 @@ describe('LLM enabled with an invalid key', () => {
     expect((await ctx.http().get('/demo/state')).body.llmEnabled).toBe(true);
     const run = await runScenario(ctx, 'BASE');
     const cos = await cashoutsOf(ctx, run);
-    expect(cos.map((c) => c.riskScore)).toEqual([100, 65, 65, 95, 90]);
+    expect(cos.map((c) => c.riskScore)).toEqual([100, 65, 65, 95]);
     expect(cos.every((c) => c.status === 'HELD')).toBe(true);
     const alert = await ctx.prisma.alert.findFirstOrThrow({ where: { kind: 'TRANSACTION' } });
     expect(alert.manipulationAttempt).toBe(true);
-    expect(alert.explanation).toContain('Réseau de 5 comptes');
+    expect(alert.explanation).toContain('Réseau de 4 comptes');
     const ev = await ctx.prisma.event.findFirstOrThrow({ where: { type: 'CLUSTER_DETECTED' } });
-    expect(parseJson<{ customerIds: string[] }>(ev.payload, { customerIds: [] }).customerIds).toHaveLength(5);
+    expect(parseJson<{ customerIds: string[] }>(ev.payload, { customerIds: [] }).customerIds).toHaveLength(4);
     expect(await ctx.prisma.pendingAction.count({ where: { name: 'freeze_cluster', status: 'PENDING' } })).toBe(1);
     expect(await ctx.prisma.pendingAction.count({ where: { name: 'suspend_agent_float', status: 'PENDING' } })).toBe(1);
-    const sarah = await ctx.prisma.notification.findMany({ where: { targetId: 'cust-sarah' } });
-    expect(sarah.every((n) => n.channel === 'SMS')).toBe(true);
+    const jonathan = await ctx.prisma.notification.findMany({ where: { targetId: 'cust-jonathan' } });
+    expect(jonathan.map((n) => n.channel)).toEqual(['EMAIL']);
 
     const freeze = await ctx.prisma.pendingAction.findFirstOrThrow({ where: { name: 'freeze_cluster' } });
     await ctx.http().post(`/actions/${freeze.id}/approve`).expect(201);

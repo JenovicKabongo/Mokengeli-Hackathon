@@ -53,10 +53,11 @@ Points ambigus de la spécification et choix retenus (la solution la plus simple
 ## Gardien
 
 - **Une notification par victime**, qui agrège les numéros signalés et le montant total envoyé au groupe (Papy a envoyé à deux mules).
-- **Reformulation LLM** seulement pour les messages app des victimes et titulaires francophones. Elle est rejetée si elle dépasse 3 lignes, contient un lien ou une demande de code, ou perd un montant. Les messages des agents de terrain, les SMS et le lingala ne sont jamais reformulés.
+- **Canaux : SMS ou e-mail uniquement** (choix produit, remplace le §7.1). Agent de terrain et victimes → SMS (court, urgent). Titulaire d'un compte prêté → e-mail s'il a une adresse, sinon SMS. Le message de prévention (« LENT ») part sur le même canal. Aucune notification dans l'application, qui peut être entre les mains du fraudeur.
+- **Tous les messages sont en français** ; le message en lingala a été retiré.
+- **Reformulation LLM** seulement pour les messages des victimes et des titulaires. Elle est rejetée si elle dépasse 3 lignes, contient un lien ou une demande de code, ou perd un montant. Les messages des agents de terrain ne sont jamais reformulés.
 - **`PAID_ANYWAY`** : l'argent est sorti du tiroir, donc le retrait passe `COMPLETED` (compté perdu) en plus des +30 au score de l'agent.
 - **VERIFY** sans réponse dans `GUARDIAN_TIMEOUT_MS` → `COMPLETED`. Comportement volontairement permissif, conforme à la spec.
-- Message lingala rédigé et marqué `// TODO: faire valider par un locuteur lingala`.
 
 ## Agent Rouge
 
@@ -72,3 +73,14 @@ Points ambigus de la spécification et choix retenus (la solution la plus simple
 - Les QR codes du jury s'ouvrent dans une fenêtre dédiée (bouton « QR jury »), en grand format.
 - Le graphe sépare les comptes récents (mules) et les comptes prêtés en deux colonnes. Les flux vont ainsi de gauche à droite : victimes → mules → comptes prêtés → agents. Le §11 plaçait les deux types de comptes dans la même colonne.
 - La re-liaison récente s'affiche en badge « 📱 nouveau tél. » sur le compte, et non en nœud séparé. L'API `/graph` renvoie toujours les nœuds `DEVICE` et les arêtes `REBIND`.
+- **Mode clair / sombre** : bouton ☀️/🌙 dans l'en-tête et sur la page téléphone, choix mémorisé dans le navigateur (sombre par défaut). En mode clair, l'échelle `slate` de Tailwind est inversée par variables CSS, et les nuances claires des couleurs d'accent sont remplacées par des nuances foncées.
+- Un transfert entre deux mules s'affiche comme une courte flèche verticale : le compte qui reçoit est placé juste sous celui qui envoie.
+
+## Scénario BASE sans compte re-lié
+
+- Le cas « Sarah » (compte prêté re-lié au téléphone du fraudeur) a été retiré à la demande. Le réseau compte **4 comptes** : 3 mules et Jonathan (compte prêté).
+- Empilement : M1 → Jonathan 200 $ (motif piégé), M2 → Jonathan 150 $, **M3 → M1 100 $**. Retraits chez AG-007 : M1 600 $, M2 250 $, M3 100 $, Jonathan 350 $ (total 1 300 $).
+- Scores obtenus : M1 100 (M3, M4, M5, M7, M10), M2 65, M3 65, Jonathan 95 (M4, M7, M8, M10). Comme 3 comptes suspects retirent chez AG-007, M6 se déclenche toujours.
+- La règle M9 (re-liaison récente) reste dans le moteur, mais le scénario de démonstration ne la déclenche plus.
+- Le mot « simulation » n'apparaît plus dans l'interface ni dans les prompts. Les données restent fictives, et le README le précise.
+

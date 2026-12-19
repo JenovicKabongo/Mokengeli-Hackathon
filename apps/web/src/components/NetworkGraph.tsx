@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo } from 'react';
 import { Background, Controls, Edge, Handle, MarkerType, Node, NodeProps, Position, ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { useTheme } from '../theme';
 import type { GraphDto, GraphNode } from '@mokengeli/shared';
 
 type Kind = Exclude<GraphNode['kind'], 'DEVICE'>;
@@ -33,7 +34,7 @@ const AccountNode = memo(function AccountNode({ data }: NodeProps<Node<NodeData>
       <Handle type="target" position={Position.Top} id="top" />
       <div className="flex items-center gap-2">
         {n.kind === 'MULE' || n.kind === 'LENT' ? <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${k.dot}`} /> : <span className="text-sm">{k.icon}</span>}
-        <span className="truncate text-[13px] font-semibold text-white">{n.label}</span>
+        <span className="truncate text-[13px] font-semibold text-slate-50">{n.label}</span>
       </div>
       <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
         <span className="text-slate-400">{k.sub}</span>
@@ -55,6 +56,14 @@ function layout(g: GraphDto): { nodes: Node<NodeData>[]; edges: Edge[] } {
   const pos = new Map<string, { x: number; y: number; kind: Kind }>();
   for (const k of ['VICTIM', 'MULE', 'LENT', 'AGENT'] as Kind[]) {
     const list = byKind(k);
+    // Transfers inside a column (mule → mule) are drawn as short vertical arrows: put the receiver right below the sender.
+    const ids = new Set(list.map((n) => n.id));
+    for (const e of g.edges) {
+      if (e.kind !== 'TRANSFER' || !ids.has(e.source) || !ids.has(e.target)) continue;
+      const t = list.findIndex((n) => n.id === e.target);
+      const [moved] = list.splice(t, 1);
+      list.splice(list.findIndex((n) => n.id === e.source) + 1, 0, moved);
+    }
     const h = (list.length - 1) * ROW;
     list.forEach((n, i) => {
       const p = { x: COL_X[k], y: i * ROW - h / 2 };
@@ -80,8 +89,8 @@ function layout(g: GraphDto): { nodes: Node<NodeData>[]; edges: Edge[] } {
         ...vertical,
         animated: s.kind !== 'VICTIM',
         label: `${e.manipulation ? '⚠ ' : ''}${e.amount} $`,
-        labelStyle: { fill: e.manipulation ? '#fbbf24' : '#cbd5e1', fontWeight: 600, fontSize: 11 },
-        labelBgStyle: { fill: '#0f172a' },
+        labelStyle: { fill: e.manipulation ? 'var(--color-amber-400)' : 'var(--color-slate-300)', fontWeight: 600, fontSize: 11 },
+        labelBgStyle: { fill: 'var(--color-slate-900)' },
         labelBgPadding: [4, 2],
         style: { stroke: color, strokeWidth: e.manipulation ? 2 : 1.5 },
         markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
@@ -96,7 +105,7 @@ function layout(g: GraphDto): { nodes: Node<NodeData>[]; edges: Edge[] } {
         target: e.target,
         label: `${blocked ? 'Bloqué' : held ? 'Suspendu' : 'Payé'} · ${e.amount} $`,
         labelStyle: { fill: color, fontWeight: 700, fontSize: 11 },
-        labelBgStyle: { fill: '#0f172a' },
+        labelBgStyle: { fill: 'var(--color-slate-900)' },
         labelBgPadding: [4, 2],
         style: { stroke: color, strokeWidth: 2, strokeDasharray: blocked ? '6 4' : undefined },
         markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
@@ -109,6 +118,7 @@ function layout(g: GraphDto): { nodes: Node<NodeData>[]; edges: Edge[] } {
 function Inner({ graph }: { graph: GraphDto }) {
   const { nodes, edges } = useMemo(() => layout(graph), [graph]);
   const rf = useReactFlow();
+  const theme = useTheme();
   useEffect(() => {
     const t = setTimeout(() => rf.fitView({ padding: 0.12, duration: 300 }), 60);
     return () => clearTimeout(t);
@@ -125,7 +135,7 @@ function Inner({ graph }: { graph: GraphDto }) {
       nodesConnectable={false}
       proOptions={{ hideAttribution: true }}
     >
-      <Background color="#1e293b" gap={28} size={1} />
+      <Background color={theme === 'dark' ? '#1e293b' : '#cbd5e1'} gap={28} size={1} />
       <Controls showInteractive={false} position="bottom-right" />
     </ReactFlow>
   );

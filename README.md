@@ -1,7 +1,7 @@
-# 🛡 MOKENGELI — bouclier agentique anti-mules (SIMULATION)
+# 🛡 MOKENGELI — bouclier agentique anti-mules
 
 Prototype pour le hackathon Rawbank « IA agentique au service de la cyber-résilience bancaire ».
-MOKENGELI (« gardien » en lingala) démantèle les réseaux de mules d'un portefeuille mobile **simulé** inspiré d'illicocash.
+MOKENGELI (« gardien » en lingala) démantèle les réseaux de mules d'un portefeuille mobile de démonstration inspiré d'illicocash.
 **Toutes les données sont fictives.** Aucun logo ni interface réelle.
 
 Trois agents :
@@ -48,7 +48,7 @@ npm run dev          # API http://0.0.0.0:3000 + tableau de bord http://0.0.0.0:
 
 - Tableau de bord (projecteur 1920×1080) : `http://<IP>:5173/`
 - Téléphone agent de terrain (jury) : `http://<IP>:5173/phone/agent/AG-007`
-- Téléphone client : `http://<IP>:5173/phone/customer/cust-jonathan` (ou `cust-sarah`, `victim-papy`)
+- Téléphone client : `http://<IP>:5173/phone/customer/cust-jonathan` (ou `victim-papy`)
 
 ## Tests
 
@@ -65,7 +65,7 @@ les calibrages du §5.5, la boucle LLM (client scripté et hostile : garde-fous 
 2. **Reset. Bouclier ON.** Un membre du jury scanne le QR « Jouez l'agent de terrain ». Relancer « ▶ Réseau de mules » : au 1er retrait (score 100), le réseau passe au rouge,
    l'agent Bleu explique et signale la **tentative de manipulation de l'IA**, et le smartphone du juré affiche « Ne remettez pas l'argent ».
    **Valider** le gel puis la suspension du float. **1 300 $ sauvés.**
-3. Montrer les onglets **Jonathan** (notification dans l'app) et **Sarah** (SMS, car son app est liée au téléphone du fraudeur).
+3. Montrer les onglets **Papy** (SMS de victime) et **Jonathan** (e-mail : son compte a servi de relais). Les usagers ne sont prévenus que par **SMS** ou **e-mail**.
 4. Couper l'**IA** : le blocage fonctionne toujours (moteur déterministe). La rallumer.
 5. Lancer « ▶ Évasion » : 6 comptes isolés, **1 020 $ passent**. L'agent Bleu propose la règle L1 (retraits synchronisés dans une même zone),
    testée sur l'historique. Cliquer **Activer**. Relancer « ▶ Évasion » : **bloquée**.
@@ -97,10 +97,10 @@ les motifs et noms saisis par les clients sont encadrés `<<DONNÉE NON FIABLE>>
 |---|---|---|
 | POST | `/demo/reset`, `/demo/shield`, `/demo/llm` · GET `/demo/state` | pilotage |
 | POST | `/red/run { variant: BASE \| EVASION }` | lance un scénario (409 si un run est en cours) |
-| POST | `/illico/accounts`, `/illico/device/rebind`, `/illico/transfers`, `/illico/agents/:code/cashout` | portefeuille simulé |
+| POST | `/illico/accounts`, `/illico/device/rebind`, `/illico/transfers`, `/illico/agents/:code/cashout` | portefeuille de démonstration |
 | GET | `/graph`, `/metrics`, `/alerts`, `/rules`, `/events`, `/stream` (SSE) | lecture |
 | GET/POST | `/actions?status=PENDING`, `/actions/:id/approve`, `/actions/:id/reject` | validation humaine |
 | GET/POST | `/guardian/notifications?targetId=`, `/guardian/notifications/:id/answer` | téléphones |
 
 ---
-*MOKENGELI — prototype de simulation pour le hackathon Rawbank. Données entièrement fictives.*
+*MOKENGELI — prototype pour le hackathon Rawbank. Données entièrement fictives.*

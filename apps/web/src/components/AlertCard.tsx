@@ -32,7 +32,7 @@ export default function AlertCard({ alert, onApprove, onReject }: { alert: Alert
       <button className="flex w-full items-center gap-3 px-4 py-3 text-left" onClick={() => setOpen(!open)}>
         <span className={`rounded-lg px-2 py-1 text-sm font-bold tabular-nums ring-1 ${scoreTone}`}>{alert.score}</span>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-semibold text-white">{title}</div>
+          <div className="truncate font-semibold text-slate-50">{title}</div>
           <div className="text-xs text-slate-500">
             {alert.kind === 'AGENT' ? 'Alerte agent' : 'Alerte transaction'} · {new Date(alert.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
           </div>
@@ -83,7 +83,7 @@ export default function AlertCard({ alert, onApprove, onReject }: { alert: Alert
               <div className="flex items-start gap-2">
                 <span>{ACTION[a.name]?.icon}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-white">{ACTION[a.name]?.label ?? a.name}</div>
+                  <div className="text-sm font-semibold text-slate-50">{ACTION[a.name]?.label ?? a.name}</div>
                   <div className="text-xs text-slate-400">{a.rationale}</div>
                 </div>
                 {a.status !== 'PENDING' && (
@@ -94,7 +94,7 @@ export default function AlertCard({ alert, onApprove, onReject }: { alert: Alert
               </div>
               {a.status === 'PENDING' && (
                 <div className="mt-2.5 flex gap-2">
-                  <button className="flex-1 rounded-lg bg-emerald-600 py-2 text-sm font-semibold text-white hover:bg-emerald-500" onClick={() => onApprove(a.id)}>
+                  <button className="flex-1 rounded-lg bg-emerald-600 py-2 text-sm font-semibold text-slate-50 hover:bg-emerald-500" onClick={() => onApprove(a.id)}>
                     Valider
                   </button>
                   <button className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-300 hover:bg-slate-700" onClick={() => onReject(a.id)}>

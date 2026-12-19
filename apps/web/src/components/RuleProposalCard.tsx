@@ -24,7 +24,7 @@ export default function RuleProposalCard({ rule, onActivate }: { rule: RuleDto; 
       <div className="flex items-start gap-3">
         <span className="rounded-md bg-sky-500/15 px-2 py-0.5 text-sm font-bold text-sky-300 ring-1 ring-sky-500/40">{rule.id}</span>
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-white">{rule.label}</div>
+          <div className="font-semibold text-slate-50">{rule.label}</div>
           <div className="mt-1 text-sm text-slate-400">
             Si {describe(rule.definition)} → <b className="text-slate-200">+{rule.weight}</b> au score
           </div>
@@ -48,7 +48,7 @@ export default function RuleProposalCard({ rule, onActivate }: { rule: RuleDto; 
         {rule.active ? (
           <div className="text-sm font-semibold text-emerald-400">✔ Règle active</div>
         ) : rule.pendingActionId ? (
-          <button className="w-full rounded-lg bg-emerald-600 py-2 text-sm font-semibold text-white hover:bg-emerald-500" onClick={() => onActivate(rule.pendingActionId!)}>
+          <button className="w-full rounded-lg bg-emerald-600 py-2 text-sm font-semibold text-slate-50 hover:bg-emerald-500" onClick={() => onActivate(rule.pendingActionId!)}>
             Activer la règle
           </button>
         ) : (

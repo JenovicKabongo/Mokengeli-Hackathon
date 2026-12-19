@@ -5,9 +5,13 @@ import { api } from '../api';
 const TONE: Record<string, string> = {
   green: 'bg-emerald-600 hover:bg-emerald-500 text-white',
   red: 'bg-rose-600 hover:bg-rose-500 text-white',
-  neutral: 'bg-slate-600 hover:bg-slate-500 text-white',
+  neutral: 'bg-slate-500 hover:bg-slate-600 text-white',
 };
-const CHANNEL_ICON: Record<string, string> = { AGENT_TERMINAL: '🏪', APP_PUSH: '📲', SMS: '💬', CALL_CENTER: '☎️' };
+/** Users are only reached by SMS or e-mail. */
+const CHANNEL: Record<string, { icon: string; label: string; accent: string }> = {
+  SMS: { icon: '💬', label: 'SMS · RAWBANK', accent: 'border-l-sky-400' },
+  EMAIL: { icon: '✉️', label: 'E-mail · Rawbank Sécurité', accent: 'border-l-violet-400' },
+};
 
 /**
  * Notifications of one target (agent code or customer id). `refreshKey` changes on Guardian events.
@@ -66,14 +70,18 @@ export default function PhoneSimulator({
       )}
       {items.map((n) => {
         const actionable = n.choices.length > 0 && !n.answer;
+        const ch = CHANNEL[n.channel] ?? CHANNEL.SMS;
         return (
-          <div key={n.id} className={`pop rounded-2xl ${actionable ? 'bg-slate-800 ring-1 ring-rose-500/60' : 'bg-slate-800/70'} ${large ? 'p-4' : 'p-3'}`}>
+          <div key={n.id} className={`pop rounded-2xl border-l-4 ${ch.accent} ${actionable ? 'bg-slate-800 ring-1 ring-rose-500/60' : 'bg-slate-800/70'} ${large ? 'p-4' : 'p-3'}`}>
             <div className={`flex items-center gap-1 ${large ? 'text-sm' : 'text-[11px]'} text-slate-400`}>
-              <span>{CHANNEL_ICON[n.channel]}</span>
-              <span className="truncate">{n.channelNote}</span>
+              <span>{ch.icon}</span>
+              <span className="truncate font-medium">{ch.label}</span>
               <span className="ml-auto shrink-0">{new Date(n.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
             </div>
-            <div className={`${large ? 'text-xl' : 'text-sm'} mt-1 font-semibold text-white`}>{n.title}</div>
+            <div className={`${large ? 'text-xl' : 'text-sm'} mt-1 font-semibold text-slate-50`}>
+              {n.channel === 'EMAIL' && <span className="font-normal text-slate-400">Objet : </span>}
+              {n.title}
+            </div>
             <div className={`${large ? 'text-lg' : 'text-[13px]'} mt-1 leading-snug text-slate-200`}>{n.body}</div>
             {n.answer ? (
               <div className={`mt-2 rounded-lg bg-slate-900/60 px-3 py-1.5 ${large ? 'text-base' : 'text-xs'} text-slate-300`}>
@@ -109,8 +117,7 @@ export default function PhoneSimulator({
         <span>📶 🔋</span>
       </div>
       <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2">
-        <span className="truncate text-sm font-semibold text-white">{owner}</span>
-        <span className="rounded bg-amber-400 px-1.5 text-[9px] font-bold text-slate-950">SIMULATION</span>
+        <span className="truncate text-sm font-semibold text-slate-50">{owner}</span>
       </div>
       {list}
     </div>

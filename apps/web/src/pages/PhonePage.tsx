@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import PhoneSimulator from '../components/PhoneSimulator';
 import { useStream } from '../hooks/useStream';
+import { ThemeToggle } from '../theme';
 
 const NAMES: Record<string, string> = {
   'AG-007': 'Agent Masina · AG-007',
   'cust-jonathan': 'Jonathan B.',
-  'cust-sarah': 'Sarah L.',
   'victim-papy': 'Papy M.',
 };
 
@@ -23,15 +23,15 @@ export default function PhonePage() {
       <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-3">
         <span className="text-2xl">{kind === 'agent' ? '🏪' : '👤'}</span>
         <div className="min-w-0">
-          <div className="truncate font-semibold text-white">{owner}</div>
-          <div className="text-xs text-slate-400">{kind === 'agent' ? 'Terminal agent de terrain' : 'Application illicocash'} · MOKENGELI</div>
+          <div className="truncate font-semibold text-slate-50">{owner}</div>
+          <div className="text-xs text-slate-400">{kind === 'agent' ? 'Agent de terrain' : 'Client illicocash'} · SMS & e-mail</div>
         </div>
-        <div className="ml-auto flex flex-col items-end gap-1">
-          <span className="rounded bg-amber-400 px-1.5 text-[10px] font-bold text-slate-950">SIMULATION</span>
+        <div className="ml-auto flex items-center gap-3">
           <span className="flex items-center gap-1 text-[11px] text-slate-400">
             <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-400' : 'pulse-dot bg-rose-500'}`} />
             {connected ? 'en direct' : 'reconnexion…'}
           </span>
+          <ThemeToggle />
         </div>
       </header>
       <div className="min-h-0 flex-1">

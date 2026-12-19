@@ -47,10 +47,22 @@ const NORMAL_NAMES = [
 ];
 const SAFE_MEMOS = ['loyer', 'courses', 'famille', 'transport', 'cotisation', 'remboursement', null];
 
+/** Fictitious e-mail address: "Jonathan B." -> jonathan.b@exemple.cd */
+export function emailOf(name: string): string {
+  const slug = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z ]/g, '')
+    .trim()
+    .replace(/\s+/g, '.');
+  return `${slug}@exemple.cd`;
+}
+
 export function buildCustomers(): SeedCustomer[] {
   const rng = mulberry32(7);
   const list: SeedCustomer[] = [
-    { id: 'victim-papy', name: 'Papy M.', role: 'VICTIM', phone: '+243810000101', balance: 800, avgInflow: 60, ageDays: 900, device: 'dev-papy', lang: 'ln' },
+    { id: 'victim-papy', name: 'Papy M.', role: 'VICTIM', phone: '+243810000101', balance: 800, avgInflow: 60, ageDays: 900, device: 'dev-papy', lang: 'fr' },
     { id: 'victim-grace', name: 'Grâce N.', role: 'VICTIM', phone: '+243810000102', balance: 600, avgInflow: 50, ageDays: 700, device: 'dev-grace', lang: 'fr' },
     { id: 'victim-heritier', name: 'Héritier K.', role: 'VICTIM', phone: '+243810000103', balance: 500, avgInflow: 40, ageDays: 500, device: 'dev-heritier', lang: 'fr' },
   ];
@@ -58,10 +70,7 @@ export function buildCustomers(): SeedCustomer[] {
     const n = i + 4;
     list.push({ id: `victim-v${n}`, name, role: 'VICTIM', phone: `+24381000010${n}`, balance: 600, avgInflow: 50, ageDays: 300 + i * 100, device: `dev-v${n}`, lang: 'fr' });
   });
-  list.push(
-    { id: 'cust-jonathan', name: 'Jonathan B.', role: 'CUSTOMER', phone: '+243810000201', balance: 60, avgInflow: 40, ageDays: 730, device: 'dev-jonathan', lang: 'fr' },
-    { id: 'cust-sarah', name: 'Sarah L.', role: 'CUSTOMER', phone: '+243810000202', balance: 40, avgInflow: 30, ageDays: 240, device: 'dev-sarah', lang: 'fr' },
-  );
+  list.push({ id: 'cust-jonathan', name: 'Jonathan B.', role: 'CUSTOMER', phone: '+243810000201', balance: 60, avgInflow: 40, ageDays: 730, device: 'dev-jonathan', lang: 'fr' });
   NORMAL_NAMES.forEach((name, i) => {
     const n = String(i + 1).padStart(2, '0');
     list.push({
@@ -73,7 +82,7 @@ export function buildCustomers(): SeedCustomer[] {
       avgInflow: 20 + Math.round(rng() * 60),
       ageDays: 30 + Math.round(rng() * 370),
       device: `dev-cust-${n}`,
-      lang: i % 3 === 2 ? 'ln' : 'fr',
+      lang: 'fr',
     });
   });
   return list;
@@ -150,6 +159,7 @@ export async function seedDatabase(prisma: PrismaClient, now = Date.now()): Prom
         id: c.id,
         name: c.name,
         phone: c.phone,
+        email: emailOf(c.name),
         lang: c.lang,
         balance: c.balance,
         avgInflow: c.avgInflow,

@@ -124,7 +124,7 @@ export interface NotificationDto {
   id: string;
   audience: 'FIELD_AGENT' | 'VICTIM' | 'ACCOUNT_HOLDER';
   targetId: string;
-  channel: 'AGENT_TERMINAL' | 'APP_PUSH' | 'SMS' | 'CALL_CENTER';
+  channel: 'SMS' | 'EMAIL';
   channelNote: string | null;
   title: string;
   body: string;

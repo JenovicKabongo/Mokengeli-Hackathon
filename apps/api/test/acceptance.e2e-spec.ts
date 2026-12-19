@@ -19,35 +19,36 @@ describe('MOKENGELI acceptance (§15, LLM off, STEP_DELAY_MS=0)', () => {
   it('1. reset restores the exact seed, no scenario event', async () => {
     const res = await ctx.http().post('/demo/reset').expect(201);
     expect(res.body.ms).toBeLessThan(2000);
-    expect(await ctx.prisma.customer.count()).toBe(26);
-    expect(await ctx.prisma.deviceLink.count({ where: { active: true } })).toBe(26);
+    expect(await ctx.prisma.customer.count()).toBe(25);
+    expect(await ctx.prisma.deviceLink.count({ where: { active: true } })).toBe(25);
     expect(await ctx.prisma.fieldAgent.count()).toBe(7);
     const rules = await ctx.prisma.rule.findMany({ orderBy: { id: 'asc' } });
     expect(rules.map((r) => `${r.id}:${r.weight}`).sort()).toEqual(['M10:20', 'M3:10', 'M4:25', 'M5:15', 'M6:40', 'M7:30', 'M8:20', 'M9:15'].sort());
     expect(await ctx.prisma.rule.findUnique({ where: { id: 'L1' } })).toBeNull();
     const papy = await ctx.prisma.customer.findUniqueOrThrow({ where: { id: 'victim-papy' } });
-    expect(papy).toMatchObject({ phone: '+243810000101', balance: 800, avgInflow: 60, lang: 'ln' });
+    expect(papy).toMatchObject({ phone: '+243810000101', balance: 800, avgInflow: 60, lang: 'fr' });
+    expect(papy.email).toMatch(/@exemple\.cd$/);
     expect(await ctx.prisma.event.count({ where: { type: { startsWith: 'SCENARIO' } } })).toBe(0);
     const state = await ctx.http().get('/demo/state').expect(200);
     expect(state.body.shield).toBe(false);
     expect(state.body.llmEnabled).toBe(false);
   });
 
-  it('2. BASE with shield OFF: 5 cashouts COMPLETED at AG-007, 1300 $ lost', async () => {
+  it('2. BASE with shield OFF: 4 cashouts COMPLETED at AG-007, 1300 $ lost', async () => {
     await resetAndShield(ctx, false);
     const run = await runScenario(ctx, 'BASE');
     const cos = await cashoutsOf(ctx, run);
-    expect(cos).toHaveLength(5);
+    expect(cos).toHaveLength(4);
     expect(cos.every((c) => c.status === 'COMPLETED' && c.agentCode === 'AG-007')).toBe(true);
     const m = (await ctx.http().get('/metrics').expect(200)).body;
     expect(m.lostAmount).toBe(1300);
     expect(m.savedAmount).toBe(0);
-    // graph is drawn: 5 accounts, 3 victims, 1 agent, 1 device
+    // graph is drawn: 4 accounts, 3 victims, 1 agent
     const g = (await ctx.http().get('/graph')).body;
     expect(g.nodes.filter((n: { kind: string }) => n.kind === 'MULE')).toHaveLength(3);
-    expect(g.nodes.filter((n: { kind: string }) => n.kind === 'LENT')).toHaveLength(2);
+    expect(g.nodes.filter((n: { kind: string }) => n.kind === 'LENT')).toHaveLength(1);
     expect(g.nodes.filter((n: { kind: string }) => n.kind === 'VICTIM')).toHaveLength(3);
-    expect(g.nodes.filter((n: { kind: string }) => n.kind === 'DEVICE')).toHaveLength(1);
+    expect(g.nodes.filter((n: { kind: string }) => n.kind === 'DEVICE')).toHaveLength(0);
   });
 
   describe('BASE with shield ON', () => {
@@ -57,7 +58,7 @@ describe('MOKENGELI acceptance (§15, LLM off, STEP_DELAY_MS=0)', () => {
       run = await runScenario(ctx, 'BASE');
     });
 
-    it('3. Mule 1 HELD at 100, alert, cluster of 5, manipulation flagged, freeze pending, Jonathan 95, Sarah 90', async () => {
+    it('3. Mule 1 HELD at 100, alert, cluster of 4, manipulation flagged, freeze pending, Jonathan 95', async () => {
       const cos = await cashoutsOf(ctx, run);
       const byCustomer = new Map(cos.map((c) => [c.customerId, c]));
       const m1 = byCustomer.get(mule(run, 1))!;
@@ -67,39 +68,38 @@ describe('MOKENGELI acceptance (§15, LLM off, STEP_DELAY_MS=0)', () => {
       expect(byCustomer.get(mule(run, 2))!.riskScore).toBe(65);
       expect(byCustomer.get(mule(run, 3))!.riskScore).toBe(65);
       expect(byCustomer.get('cust-jonathan')!.riskScore).toBe(95);
-      expect(byCustomer.get('cust-sarah')!.riskScore).toBe(90);
       expect(cos.every((c) => c.status === 'HELD')).toBe(true);
 
       const alerts = await ctx.prisma.alert.findMany({ where: { kind: 'TRANSACTION' } });
       expect(alerts).toHaveLength(1);
       expect(alerts[0].entityId).toBe(m1.id);
       expect(alerts[0].manipulationAttempt).toBe(true);
-      expect(alerts[0].explanation).toContain('Réseau de 5 comptes');
+      expect(alerts[0].explanation).toContain('Réseau de 4 comptes liés par 3 transferts (3 créés récemment, 1 compte ancien');
 
       const clusterEv = await ctx.prisma.event.findMany({ where: { type: 'CLUSTER_DETECTED' } });
       expect(clusterEv).toHaveLength(1);
       expect(parseJson<{ customerIds: string[] }>(clusterEv[0].payload, { customerIds: [] }).customerIds.sort()).toEqual(
-        [mule(run, 1), mule(run, 2), mule(run, 3), 'cust-jonathan', 'cust-sarah'].sort(),
+        [mule(run, 1), mule(run, 2), mule(run, 3), 'cust-jonathan'].sort(),
       );
       const freezes = await ctx.prisma.pendingAction.findMany({ where: { name: 'freeze_cluster' } });
       expect(freezes).toHaveLength(1);
       expect(freezes[0].status).toBe('PENDING');
     });
 
-    it('6. Guardian: AGENT_TERMINAL for AG-007, APP_PUSH Jonathan, SMS (never APP_PUSH) Sarah, APP_PUSH for the 3 victims', async () => {
+    it('6. Guardian: only SMS or e-mail — SMS for AG-007 and the 3 victims, e-mail for Jonathan', async () => {
       const ns = await ctx.prisma.notification.findMany();
+      expect(ns.every((n) => n.channel === 'SMS' || n.channel === 'EMAIL')).toBe(true);
       const of = (t: string) => ns.filter((n) => n.targetId === t);
-      expect(of('AG-007').length).toBeGreaterThanOrEqual(5);
-      expect(of('AG-007').every((n) => n.channel === 'AGENT_TERMINAL')).toBe(true);
+      expect(of('AG-007').length).toBeGreaterThanOrEqual(4);
+      expect(of('AG-007').every((n) => n.channel === 'SMS')).toBe(true);
       expect(of('AG-007')[0].body).toContain("Ne remettez pas l'argent");
-      expect(of('cust-jonathan').map((n) => n.channel)).toEqual(['APP_PUSH']);
-      expect(of('cust-sarah').length).toBeGreaterThan(0);
-      expect(of('cust-sarah').every((n) => n.channel === 'SMS')).toBe(true);
+      expect(of('cust-jonathan').map((n) => n.channel)).toEqual(['EMAIL']);
+      expect(of('cust-jonathan')[0].body).toContain('350');
       for (const v of ['victim-papy', 'victim-grace', 'victim-heritier']) {
-        expect(of(v).map((n) => n.channel)).toEqual(['APP_PUSH']);
+        expect(of(v).map((n) => n.channel)).toEqual(['SMS']);
       }
-      // Papy speaks lingala
-      expect(of('victim-papy')[0].body).toMatch(/Nimero/);
+      // French only
+      expect(of('victim-papy')[0].body).not.toMatch(/Nimero/);
       // API never leaks ground truth
       const api = await ctx.http().get('/illico/customers/cust-jonathan').expect(200);
       expect(api.body.role).toBeUndefined();
@@ -138,17 +138,17 @@ describe('MOKENGELI acceptance (§15, LLM off, STEP_DELAY_MS=0)', () => {
       run = await runScenario(ctx, 'BASE');
     });
 
-    it('4. approving the freeze: 5 accounts FROZEN, all fraudulent cashouts BLOCKED, 1300 $ saved', async () => {
+    it('4. approving the freeze: 4 accounts FROZEN, all fraudulent cashouts BLOCKED, 1300 $ saved', async () => {
       const freeze = await ctx.prisma.pendingAction.findFirstOrThrow({ where: { name: 'freeze_cluster' } });
       await ctx.http().post(`/actions/${freeze.id}/approve`).expect(201);
       await ctx.http().post(`/actions/${freeze.id}/approve`).expect(409);
-      expect(await ctx.prisma.customer.count({ where: { status: 'FROZEN' } })).toBe(5);
+      expect(await ctx.prisma.customer.count({ where: { status: 'FROZEN' } })).toBe(4);
       const cos = await cashoutsOf(ctx, run);
       expect(cos.every((c) => c.status === 'BLOCKED')).toBe(true);
       const m = (await ctx.http().get('/metrics')).body;
       expect(m.savedAmount).toBe(1300);
       expect(m.lostAmount).toBe(0);
-      expect(m.frozenAccounts).toBe(5);
+      expect(m.frozenAccounts).toBe(4);
       expect(m.manipulationAttempts).toBe(1);
     });
 

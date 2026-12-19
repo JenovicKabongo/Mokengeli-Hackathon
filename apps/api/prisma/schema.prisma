@@ -11,7 +11,8 @@ model Customer {
   id          String       @id
   name        String
   phone       String       @unique
-  lang        String       @default("fr") // fr | ln
+  email       String?
+  lang        String       @default("fr")
   balance     Float        @default(0)
   avgInflow   Float        @default(50)
   role        String       @default("CUSTOMER") // ground truth, NEVER read by the risk engine
@@ -99,7 +100,7 @@ model Notification {
   id        String   @id @default(cuid())
   audience  String // FIELD_AGENT | VICTIM | ACCOUNT_HOLDER
   targetId  String
-  channel   String // AGENT_TERMINAL | APP_PUSH | SMS | CALL_CENTER
+  channel   String // SMS | EMAIL
   title     String
   body      String
   choices   String

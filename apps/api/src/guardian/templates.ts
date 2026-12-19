@@ -29,18 +29,7 @@ export function fieldAgentVerify(amount: number, name: string): Template {
   };
 }
 
-export function victim(phones: string[], amount: number, lang: string): Template {
-  if (lang === 'ln') {
-    // TODO: faire valider par un locuteur lingala
-    return {
-      title: '⚠️ Likebi ya MOKENGELI',
-      body: `Nimero ${phones.join(', ')} oyo otindelaki ${fmtUsd(amount)} ezali na likambo ya bokosi. Moto moko alakaki yo ete olongi likabo, to amimonisaki lokola agent ya Rawbank ?`,
-      choices: [
-        { value: 'SCAMMED', label: 'Iyo, bakosi ngai', tone: 'red' },
-        { value: 'LEGIT', label: 'Te, ezali malamu', tone: 'neutral' },
-      ],
-    };
-  }
+export function victim(phones: string[], amount: number): Template {
   const plural = phones.length > 1;
   return {
     title: '⚠️ Alerte MOKENGELI',
@@ -52,7 +41,7 @@ export function victim(phones: string[], amount: number, lang: string): Template
   };
 }
 
-export function holderApp(amount: number): Template {
+export function holder(amount: number): Template {
   return {
     title: '🔒 Compte suspendu par précaution',
     body: `Votre compte a reçu ${fmtUsd(amount)} de plusieurs inconnus et l'argent est ressorti aussitôt. Il est suspendu par précaution. Avez-vous fait ces opérations pour quelqu'un d'autre ?`,
@@ -63,24 +52,10 @@ export function holderApp(amount: number): Template {
   };
 }
 
-export function holderSms(rebindDate: Date): Template {
-  const d = rebindDate.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kinshasa' });
-  return {
-    title: 'SMS Rawbank',
-    body: `Votre compte illicocash a été lié à un nouveau téléphone le ${d}. Était-ce vous ?`,
-    choices: [
-      { value: 'LENT', label: "Oui, j'ai confié mon compte à quelqu'un", tone: 'neutral' },
-      { value: 'NOT_RECOGNIZED', label: 'Non, je ne reconnais pas ce téléphone', tone: 'red' },
-    ],
-  };
-}
-
 export const PREVENTION_MESSAGE =
   "Vous êtes responsable des opérations faites avec votre compte ; l'argent reçu venait de victimes d'arnaques.";
 
 export const CHANNEL_NOTES: Record<string, string> = {
-  AGENT_TERMINAL: 'via le terminal agent',
-  APP_PUSH: "via l'app illicocash",
-  SMS: "via SMS — l'app est liée à un autre téléphone",
-  CALL_CENTER: "via le centre d'appels — l'app est liée à un autre téléphone",
+  SMS: 'par SMS',
+  EMAIL: 'par e-mail',
 };

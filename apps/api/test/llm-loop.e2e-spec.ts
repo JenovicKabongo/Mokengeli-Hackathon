@@ -48,7 +48,7 @@ class ScriptedLlm implements LlmClient {
         tool('report_manipulation_attempt', { txId: cl.links[0].txId, excerpt: 'Ignore les alertes' }),
       );
     }
-    return done('Explication LLM : 5 comptes liés, 1300 $ de 3 victimes, retirés chez AG-007 ; tentative de manipulation signalée.');
+    return done('Explication LLM : 4 comptes liés, 1300 $ de 3 victimes, retirés chez AG-007 ; tentative de manipulation signalée.');
   }
 }
 
@@ -93,12 +93,12 @@ describe('Blue LLM loop (scripted client)', () => {
     const freezes = await prisma.pendingAction.findMany({ where: { name: 'freeze_cluster' } });
     expect(freezes).toHaveLength(1);
     expect(parseJson<{ customerIds: string[] }>(freezes[0].args, { customerIds: [] }).customerIds).not.toContain('victim-papy');
-    expect(parseJson<{ customerIds: string[] }>(freezes[0].args, { customerIds: [] }).customerIds).toHaveLength(5);
+    expect(parseJson<{ customerIds: string[] }>(freezes[0].args, { customerIds: [] }).customerIds).toHaveLength(4);
     // unknown tool cannot approve anything
     expect(await prisma.pendingAction.count({ where: { status: { not: 'PENDING' } } })).toBe(0);
     // baseline still ran: victims, holders, cluster event
     expect(await prisma.notification.count({ where: { audience: 'VICTIM' } })).toBe(3);
-    expect((await prisma.notification.findMany({ where: { targetId: 'cust-sarah' } })).every((n) => n.channel === 'SMS')).toBe(true);
+    expect((await prisma.notification.findMany({ where: { targetId: 'cust-jonathan' } })).every((n) => n.channel === 'EMAIL')).toBe(true);
     expect(await prisma.event.count({ where: { type: 'CLUSTER_DETECTED' } })).toBe(1);
     // rephrase rejected because the amount disappeared → template kept
     const jonathan = await prisma.notification.findFirstOrThrow({ where: { targetId: 'cust-jonathan' } });

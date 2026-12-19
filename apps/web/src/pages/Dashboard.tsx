@@ -10,13 +10,13 @@ import RuleProposalCard from '../components/RuleProposalCard';
 import Timeline from '../components/Timeline';
 import PhoneSimulator from '../components/PhoneSimulator';
 import QrPanel from '../components/QrPanel';
+import { ThemeToggle } from '../theme';
 
 type Tab = 'cases' | 'phones' | 'log';
 const PHONES = [
   { id: 'AG-007', label: 'Agent AG-007', owner: '🏪 Agent Masina · AG-007' },
   { id: 'victim-papy', label: 'Papy (victime)', owner: '👤 Papy M.' },
-  { id: 'cust-jonathan', label: 'Jonathan (app)', owner: '👤 Jonathan B.' },
-  { id: 'cust-sarah', label: 'Sarah (SMS)', owner: '💬 Sarah L. · SMS' },
+  { id: 'cust-jonathan', label: 'Jonathan (e-mail)', owner: '👤 Jonathan B.' },
 ];
 
 function Switch({ label, on, disabled, hint, onClick }: { label: string; on: boolean; disabled?: boolean; hint?: string; onClick: () => void }) {
@@ -103,7 +103,7 @@ export default function Dashboard() {
         if (id === 'phones') setUnseenPhone(false);
       }}
       className={`relative flex flex-1 items-center justify-center gap-2 border-b-2 px-2 py-3 text-sm font-semibold transition ${
-        tab === id ? 'border-sky-400 text-white' : 'border-transparent text-slate-400 hover:text-slate-200'
+        tab === id ? 'border-sky-400 text-slate-50' : 'border-transparent text-slate-400 hover:text-slate-200'
       }`}
     >
       {label}
@@ -118,8 +118,7 @@ export default function Dashboard() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl">🛡</span>
-            <span className="text-lg font-bold tracking-wide text-white">MOKENGELI</span>
-            <span className="rounded bg-amber-400 px-2 py-0.5 text-[11px] font-bold tracking-widest text-slate-950">SIMULATION</span>
+            <span className="text-lg font-bold tracking-wide text-slate-50">MOKENGELI</span>
           </div>
           <RedControls state={state} busy={busy} onRun={(v) => act(() => api.run(v))} onReset={() => act(() => api.reset())} />
           <div className="ml-auto flex items-center gap-5">
@@ -134,6 +133,7 @@ export default function Dashboard() {
             <button onClick={() => setQrOpen(true)} className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-slate-800">
               ▦ QR jury
             </button>
+            <ThemeToggle />
             <span className={`h-2.5 w-2.5 rounded-full ${connected ? 'bg-emerald-400' : 'pulse-dot bg-rose-500'}`} title={connected ? 'Temps réel connecté' : 'Reconnexion…'} />
           </div>
         </div>
@@ -215,8 +215,8 @@ export default function Dashboard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setQrOpen(false)}>
           <div className="pop w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-950 p-6" onClick={(e) => e.stopPropagation()}>
             <div className="mb-1 flex items-center">
-              <h2 className="text-lg font-bold text-white">Scannez pour jouer un rôle</h2>
-              <button className="ml-auto text-2xl leading-none text-slate-400 hover:text-white" onClick={() => setQrOpen(false)}>
+              <h2 className="text-lg font-bold text-slate-50">Scannez pour jouer un rôle</h2>
+              <button className="ml-auto text-2xl leading-none text-slate-400 hover:text-slate-50" onClick={() => setQrOpen(false)}>
                 ×
               </button>
             </div>
